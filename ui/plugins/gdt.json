@@ -1,0 +1,36 @@
+{
+  "$comment": "OWNER: Rahul (ui/). Manifest for the GD&T plugin. Endpoints are Agilan's engine (A5); settings come from Carter's profile schema (C2).",
+  "schema": "plugin/0.1",
+  "id": "gdt",
+  "name": "GD&T",
+  "description": "Generate GD&T callouts for a STEP part",
+  "accepts": [".step", ".stp"],
+  "signature": "ISO-10303-21",
+  "suggestions": [
+    "Generate GD&T for this part",
+    "Explain how the datums were chosen",
+    "Use ISO GPS instead of ASME"
+  ],
+  "settings_schema": "contracts/profile.schema.json",
+  "profiles_endpoint": { "method": "GET", "url": "http://127.0.0.1:8001/v1/profiles" },
+  "run": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8001/v1/analyze",
+    "body": "multipart",
+    "fields": ["file", "profile_id", "overrides"]
+  },
+  "renderers": ["callout-table", "part-viewer-3d"],
+  "tool": {
+    "name": "generate_gdt",
+    "description": "Generate GD&T callouts for an uploaded STEP part under a chosen standard profile.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "file_id": { "type": "string" },
+        "profile_id": { "type": "string" },
+        "overrides": { "type": "object" }
+      },
+      "required": ["file_id", "profile_id"]
+    }
+  }
+}
