@@ -54,8 +54,30 @@ standards/                 Carter
 engine/                    Agilan (Python)
 ui/                        Rahul
 samples/                   NIST STEP files, gitignored (engine/scripts/fetch_samples.sh)
+docs/
+  features/                one feature report per task/PR, e.g. docs/features/A2.md
+  features/_TEMPLATE.md    copy this to start a report
 NEXT.md                    written at the end of the session
 ```
+
+---
+
+## Workflow: branches, pull requests, reviews
+
+1. **One task, one branch, one PR.** Name the branch `feature/<task ID>`, using the
+   IDs from the task list below: `feature/A2`, `feature/R4`, `feature/C1`. A task
+   split across several PRs adds a suffix: `feature/A4-position`.
+2. **Never commit straight to `main`.** All work arrives through a PR.
+3. **Every PR carries a feature report** at `docs/features/<task ID>.md`, written
+   from `docs/features/_TEMPLATE.md`. The report goes in the same PR as the code
+   and also serves as the PR description. Whoever reviews reads it first.
+4. **One approving review before merge.** A teammate other than the author
+   reviews. This is a norm, not a GitHub block: if nobody is free and the
+   change is needed to keep going, the author may merge, and writes "merged
+   without review" in the report's status line so it gets a look afterwards.
+5. **Keep PRs small** enough to review in about 10 minutes. Merge with
+   squash, and keep the task ID at the start of the title: `A2: faces to
+   features`.
 
 ---
 
@@ -331,5 +353,7 @@ choose, in a form the engine runs and the UI can show.
 6. **Before you report a task done,** run its "done when" check, or say plainly
    that you couldn't.
 7. **Commit small** and prefix messages with the task ID, e.g.
-   `A2: merge coaxial cylinders`.
+   `A2: merge coaxial cylinders`. Work on `feature/<task ID>`, never on `main`.
+   Before the first push of a PR, write its feature report (see
+   [CLAUDE.md](CLAUDE.md) and the Workflow section).
 8. **At 1:50**, add your unfinished tasks and blockers to `NEXT.md`.
