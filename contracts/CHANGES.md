@@ -3,17 +3,20 @@
 Each entry: who proposes, what, why, and whether it breaks existing users.
 Renames and removals need all three owners to agree.
 
-## 1. Assembly-driven datums and callouts (Carter, C1), not yet agreed
+## 1. Optional assembly file; part and assembly modes (Carter, C1), not yet agreed
 
 **Why:** datums and callouts should follow how the part is used in an assembly
-(see `standards/RULES.md` sections 3–4), not only its geometry.
+when one is available, and fall back to best practice on the part alone when
+it isn't. See `standards/RULES.md` sections 1–4.
 
 | Contract | Change | Breaking? |
 |---|---|---|
-| profile | Add optional `datums.candidates.*`, `datums.allow_common_axis`, `datums.feature_of_size_reference`, `assembly.parent`, `rules.fastener.*`, `rules.fits.*`, `rules.datum_c_location` | No |
-| profile | `datums.strategy` becomes an enum: `assembly` / `geometry` / `user` | Yes: replaces the per-datum strategy lists |
-| profile | Rename `rules.datum_b_perpendicular` to `rules.datum_b_orientation` (B may be a hole or a plane) | Yes |
-| engine API | `POST /v1/analyze` accepts an optional `assembly` file | No |
-| result | Optional `features[].role`, `features[].mates_with`, `callouts[].importance` | No |
+| engine API | `POST /v1/analyze` accepts an optional `assembly` file (STEP) beside `file` | No |
+| plugin manifest | `accepts` covers a second, optional upload slot for the assembly | No (UI work) |
+| profile | Add optional `inspection.method` (`cmm` / `surface_plate`), `assembly.parent`, `assembly.contact_tolerance`, `assembly.manual_mates`, `datums.candidates.*`, `datums.part_mode.prefer`, `datums.allow_common_axis` | No |
+| profile | Add `rules.tapped_hole_position` (RFS) and `rules.clearance_hole_position` (MMC); `rules.pattern_position` becomes the grouping rule only | Yes, changes the meaning of `pattern_position` |
+| profile | Rename `rules.datum_b_perpendicular` to `rules.datum_b_control` and add `rules.datum_c_control` (B and C may be planes or holes) | Yes |
+| profile | `datums.primary/secondary/tertiary.strategy` lists replaced by the mode logic + `datums.part_mode.prefer` | Yes |
+| result | Optional `mode` (`part` / `assembly`), `features[].role`, `features[].mates_with`, `callouts[].importance`, `assembly.instances` | No |
 
-**Needs:** Agilan (engine input, result fields), Rahul (UI upload of a second file, showing roles).
+**Needs:** Agilan (assembly reading, new rules, result fields), Rahul (second upload, showing roles, chat path for manual corrections).
