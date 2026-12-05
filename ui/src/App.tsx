@@ -5,7 +5,9 @@ import { EmptyState } from './components/EmptyState'
 import { Sidebar as SidebarIcon } from './components/Icons'
 import { MessageList } from './components/MessageList'
 import { SidebarPanel } from './components/SidebarPanel'
-import { STUB_PLUGINS, acceptedExtensions, enabledPlugins, validateFile } from './plugins/registry'
+import { PLUGINS, PLUGIN_ERRORS } from './plugins/discover'
+import { loadDisabled, saveDisabled } from './plugins/persist'
+import { acceptedExtensions, enabledPlugins, validateFile } from './plugins/registry'
 import type { Attachment, Message } from './types'
 
 let seq = 0
@@ -17,8 +19,11 @@ const MOD = IS_MAC ? '⌘' : 'Ctrl+'
 const PLACEHOLDER_DELAY_MS = 900
 
 export default function App() {
-  const plugins = STUB_PLUGINS
-  const [enabled, setEnabled] = useState<Set<string>>(() => new Set(plugins.map((p) => p.id)))
+  const plugins = PLUGINS
+  const [enabled, setEnabled] = useState<Set<string>>(() => {
+    const disabled = loadDisabled()
+    return new Set(plugins.filter((p) => !disabled.has(p.id)).map((p) => p.id))
+  })
   const [sidebarOpen, setSidebarOpen] = useState(() => window.innerWidth > 760)
   const [messages, setMessages] = useState<Message[]>([])
   const [text, setText] = useState('')
@@ -108,6 +113,12 @@ export default function App() {
   }, [])
 
   function toggle(id: string, on: boolean) {
+    // Remember only this plugin's choice; others (including ones not installed
+    // right now) keep theirs.
+    const disabled = loadDisabled()
+    if (on) disabled.delete(id)
+    else disabled.add(id)
+    saveDisabled(disabled)
     setEnabled((prev) => {
       const next = new Set(prev)
       if (on) next.add(id)
@@ -175,6 +186,7 @@ export default function App() {
       <SidebarPanel
         open={sidebarOpen}
         plugins={plugins}
+        errors={PLUGIN_ERRORS}
         enabled={enabled}
         onToggle={toggle}
         onNewChat={newChat}

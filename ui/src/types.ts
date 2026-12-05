@@ -1,18 +1,47 @@
-/** A plugin as the host sees it. R2 replaces the stub list with manifests
- *  loaded from ui/plugins/*.json (contracts/plugin.schema.json). */
-export interface PluginInfo {
+/** A plugin endpoint, as declared in contracts/plugin.schema.json. */
+export interface Endpoint {
+  method: 'GET' | 'POST'
+  url: string
+  body?: 'none' | 'json' | 'multipart'
+  fields?: string[]
+}
+
+/** Tool definition handed to the chat model (R5). */
+export interface PluginTool {
+  name: string
+  description: string
+  input_schema: { type: 'object'; [key: string]: unknown }
+}
+
+/** A plugin manifest from ui/plugins/*.json. Mirrors contracts/plugin.schema.json
+ *  (owner: Rahul); the loader validates every manifest against that schema. */
+export interface PluginManifest {
+  $comment?: string
+  schema: 'plugin/0.1'
   id: string
   name: string
   description: string
   /** File extensions this plugin accepts, lower case, with the dot. */
   accepts: string[]
-  /** Optional text a valid file must start with (after whitespace), e.g. a
-   *  format header. Lets the host reject renamed files before upload. */
+  /** Text a valid file starts with, e.g. a format header. */
   signature?: string
-  /** Optional per-plugin size cap in bytes; the host default applies otherwise. */
+  /** Per-plugin size cap in bytes; the host default applies otherwise. */
   maxBytes?: number
   /** Example prompts shown on the first screen while the plugin is enabled. */
   suggestions?: string[]
+  /** Repo-relative path of the schema the settings form is built from (R3). */
+  settings_schema?: string
+  profiles_endpoint?: Endpoint
+  run: Endpoint
+  renderers?: string[]
+  tool?: PluginTool
+}
+
+/** A manifest that failed to load, shown in the sidebar. */
+export interface ManifestError {
+  /** File name, e.g. "broken.json". */
+  source: string
+  message: string
 }
 
 export interface Attachment {

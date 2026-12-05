@@ -114,6 +114,23 @@ button { font: inherit; color: inherit; }
   color: var(--text-3);
 }
 .settings-slot p { margin: 0; font-size: 13px; line-height: 1.4; color: var(--text-2); }
+.settings-slot strong { color: var(--text); font-weight: 600; }
+.side-empty { margin: 0; padding: 0 8px; font-size: 13px; color: var(--text-2); }
+code { font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 0.92em; }
+
+.plugin-errors {
+  margin: 2px 2px 0; padding: 10px 12px; border-radius: 10px;
+  background: color-mix(in srgb, #ff9f0a 12%, transparent);
+  font-size: 12.5px;
+}
+.plugin-errors summary {
+  display: flex; align-items: center; gap: 6px; cursor: pointer; list-style: none;
+  font-weight: 600; color: color-mix(in srgb, #ff9f0a 75%, var(--text));
+}
+.plugin-errors summary::-webkit-details-marker { display: none; }
+.plugin-errors ul { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.plugin-errors li { display: flex; flex-direction: column; gap: 2px; color: var(--text-2); word-break: break-word; }
+.plugin-errors code { color: var(--text); }
 
 /* ── Controls ───────────────────────────────────────────── */
 .icon-btn {
