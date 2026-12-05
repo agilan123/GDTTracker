@@ -18,7 +18,6 @@ it isn't. See `standards/RULES.md` sections 1–4.
 | profile | Rename `rules.datum_b_perpendicular` to `rules.datum_b_control` and add `rules.datum_c_control` (B and C may be planes or holes) | Yes |
 | profile | `datums.primary/secondary/tertiary.strategy` lists replaced by the mode logic + `datums.part_mode.prefer` | Yes |
 | result | Optional `mode` (`part` / `assembly`), `features[].role`, `features[].mates_with`, `callouts[].importance`, `assembly.instances` | No |
-
 | profile | Default `units` becomes `inch`; the first profile becomes a US title-block profile instead of ISO 2768-mK, so its `id` changes (e.g. `asme-y14.5-2018_us-titleblock-inch`). `fixtures/result.ctc1.json` refers to the old id. | Yes |
 
 **Needs:** Agilan (assembly reading, new rules, result fields), Rahul (second upload, showing roles, chat path for manual corrections).
