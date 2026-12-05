@@ -48,7 +48,8 @@ over detection.
 
 | Setting | Meaning | Level | Default |
 |---|---|---|---|
-| `inspection.method` | `cmm` or `surface_plate`. Decides whether faces with bosses can be datums (section 3.1), and favours three faces at right angles for surface plates. | key | `cmm` (see open question 1) |
+| `inspection.cmm` | A checkbox in the UI: **"Coordinate measuring machine (CMM)"**. Checked: the part is inspected on a CMM. Unchecked: on an inspection table (surface plate), which decides whether faces with bosses can be datums (section 3.1) and favours three faces at right angles. | key | `true` (checked) |
+| `dimensions.explicit_tolerances` | Every dimension carries its own tolerance on the callout (e.g. `1.250 ±.005`), instead of relying on the title block. | key | `true` |
 | `units` | `inch` or `mm`: the units callouts are written in. If the STEP file is in other units, the engine converts. | key | `inch` (first customers are in the US) |
 | `datums.user_selected` | Force datums, e.g. `{"A": "F003", "B": "F010", "C": "F011"}`. | key | none |
 
@@ -65,7 +66,7 @@ under one condition:
 
 | Condition | Rule | Setting |
 |---|---|---|
-| Part is inspected on a **surface plate** | Reject a plane if a boss or other protrusion stands proud of it within its outline, because the part can't sit flat on it. | applies when `inspection.method = surface_plate` |
+| Part is inspected on a **surface plate** (CMM box unchecked) | Reject a plane if a boss or other protrusion stands proud of it within its outline, because the part can't sit flat on it. | applies when `inspection.cmm = false` |
 | Part is inspected on a **CMM** (default) | Keep it. A CMM probes the face around the boss. | |
 
 Candidates are then **ranked** by how good a datum they make:
@@ -87,9 +88,9 @@ Datum targets (points or small areas, used on castings) are a known gap.
 
 - **A:** the highest-ranked plane.
 - **B and C:**
-  - With `surface_plate`: the two highest-ranked planes at right angles to A and
+  - On a surface plate (`inspection.cmm = false`): the two highest-ranked planes at right angles to A and
     to each other. This gives the classic "sit, push, stop" fixture.
-  - With `cmm`: the same three-plane frame by default. Use holes instead if the
+  - On a CMM (default): the same three-plane frame by default. Use holes instead if the
     part has a clear locating pair (two equal holes perpendicular to A along the
     part's long side, which matched NIST's choice on CTC 1).
     Setting: `datums.part_mode.prefer` [advanced], `planes` or `holes`, default `planes`.
@@ -156,7 +157,7 @@ feature that is**:
   a shoulder and a stop), holes (dowels), or one of each.
 - A turned part located on two bearing journals uses their common axis **A-B**
   instead. Setting: `datums.allow_common_axis` [advanced], default `true`.
-- If `inspection.method = surface_plate` and the functional datums can't be
+- If `inspection.cmm = false` and the functional datums can't be
   fixtured on a table, warn. Don't silently swap datums: the functional
   choice stands, and the user decides.
 
@@ -178,14 +179,40 @@ The engine never invents a number. Every value is in the profile:
 
 - **Hole and fastener tolerances:** `rules.tapped_hole_position.value` and
   `rules.clearance_hole_position.value` [key]. These are shop standards, not
-  derived by formula. Defaults, in inches: tapped hole `Ø0.010` RFS, clearance
-  hole `Ø0.005` at MMC (see open question 2).
+  derived by formula. v0.1 defaults, in inches: tapped hole `Ø0.010` RFS,
+  clearance hole `Ø0.010` at MMC. Expected to change once we have shop data.
+- **Hole position zones are diametral** (a cylinder of diameter `t` around the
+  true position), written `Ø t`. The alternative, a rectangular zone with
+  separate ± limits in two directions, is not used by default.
+  Setting: `rules.hole_position.zone_shape` [advanced], `diameter` (default)
+  or `rectangular`.
 - **Fit sizes** (shaft in hole): ISO 286 fit classes from the profile, e.g.
   `rules.fits.locating` [key].
-- **Everything else:** the shop default tables `tables.linear`,
-  `tables.flatness`, `tables.perpendicularity`, and the general profile value.
-  The README draft uses ISO 2768-mK, a metric table. For an inch default, see
-  open question 3.
+- **Linear dimensions:** a US title block (below), not ISO 2768 (metric).
+- **Form and orientation** (flatness, perpendicularity, parallelism) and the
+  general profile note: one default value each in the profile, in inches. The
+  values are set in task C3.
+
+### 5.0 US title-block tolerances
+
+Most US shops still print a default tolerance block on the drawing, where the
+tolerance of a dimension follows the number of decimal places it is written
+with:
+
+| Written as | Tolerance (v0.1 default) |
+|---|---|
+| `.X` | ±.020 |
+| `.XX` | ±.010 |
+| `.XXX` | ±.005 |
+| Angles | ±0.5° |
+
+Setting: `tables.title_block` [advanced], placeholder values for Carter to
+confirm in C3.
+
+In practice each dimension still carries its own tolerance, so the engine
+writes **every dimension with an explicit tolerance** by default
+(`dimensions.explicit_tolerances = true`). The title block is still printed as
+a general note, as a fallback for anything without its own tolerance.
 
 ### 5.1 What a machine shop can hold (inches)
 
@@ -255,17 +282,8 @@ never output them. It uses position or runout instead.
 
 ## 7. Open questions for Carter
 
-1. **Guessing the inspection method:** `surface_plate` is a setting value, not a
-   part name: it means the part is checked on a granite inspection table
-   instead of a CMM. Should the engine **guess** `surface_plate` for simple
-   parts (only flat faces and straight holes, few features, as with CTC 1), or
-   always use `cmm` unless the user changes it?
-2. **Position zone vs ±:** a position tolerance is written as the total
-   diameter of the zone, so "±0.005 in location" is `⌖ Ø0.010`. Your clearance
-   hole example `⌖ Ø0.005 Ⓜ` is tighter than the tapped hole's `Ø0.010`. Is
-   that intended (the MMC bonus makes up for it), or should both default to
-   `Ø0.010`?
-3. **Inch shop tables:** ISO 2768-mK is metric. Should the first profile (C3)
-   use a US title-block style instead, where tolerance follows the number of
-   decimal places (for example `.X ±.020`, `.XX ±.010`, `.XXX ±.005`, angles
-   `±0.5°`)? If so, what are your shop's values?
+1. **Title-block values:** are `.X ±.020`, `.XX ±.010`, `.XXX ±.005`, angles
+   `±0.5°` right for your shop? (Can be settled in C3.)
+2. **Decimal places on explicit tolerances:** when the engine writes a
+   dimension with its own tolerance, should it use `.XXX` (3 places, `±.005`)
+   by default?
