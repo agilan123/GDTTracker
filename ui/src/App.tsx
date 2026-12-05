@@ -1,0 +1,259 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { DragEvent } from 'react'
+import { Composer } from './components/Composer'
+import { EmptyState } from './components/EmptyState'
+import { Sidebar as SidebarIcon } from './components/Icons'
+import { MessageList } from './components/MessageList'
+import { SidebarPanel } from './components/SidebarPanel'
+import { STUB_PLUGINS, acceptedExtensions, enabledPlugins, validateFile } from './plugins/registry'
+import type { Attachment, Message } from './types'
+
+let seq = 0
+const uid = (prefix: string) => `${prefix}${Date.now().toString(36)}${(seq++).toString(36)}`
+
+const IS_MAC = /Mac|iPhone|iPad/.test(navigator.userAgent)
+const MOD = IS_MAC ? '⌘' : 'Ctrl+'
+/** How long the R1 placeholder "thinks" before replying. R5 replaces this. */
+const PLACEHOLDER_DELAY_MS = 900
+
+export default function App() {
+  const plugins = STUB_PLUGINS
+  const [enabled, setEnabled] = useState<Set<string>>(() => new Set(plugins.map((p) => p.id)))
+  const [sidebarOpen, setSidebarOpen] = useState(() => window.innerWidth > 760)
+  const [messages, setMessages] = useState<Message[]>([])
+  const [text, setText] = useState('')
+  const [pending, setPending] = useState<Attachment[]>([])
+  const [thinking, setThinking] = useState(false)
+  const [toast, setToast] = useState<string | null>(null)
+  const [dragging, setDragging] = useState(false)
+  const dragDepth = useRef(0)
+  const browseRef = useRef<HTMLInputElement>(null)
+  const inputRef = useRef<HTMLTextAreaElement>(null)
+  const replyTimer = useRef<number | undefined>(undefined)
+
+  const accept = useMemo(() => acceptedExtensions(plugins, enabled), [plugins, enabled])
+  const suggestions = useMemo(
+    () => enabledPlugins(plugins, enabled).flatMap((p) => p.suggestions ?? []),
+    [plugins, enabled],
+  )
+
+  useEffect(() => {
+    if (!toast) return
+    const t = setTimeout(() => setToast(null), 3600)
+    return () => clearTimeout(t)
+  }, [toast])
+
+  useEffect(() => () => clearTimeout(replyTimer.current), [])
+
+  const addFiles = useCallback(
+    async (files: FileList | File[]) => {
+      const list = [...files]
+      const results = await Promise.all(list.map((f) => validateFile(f, plugins, enabled)))
+      const ok = list.filter((_, i) => results[i] === null)
+      const problems = list
+        .map((f, i) => (results[i] ? `${f.name}: ${results[i]}` : null))
+        .filter((s): s is string => s !== null)
+      if (problems.length) setToast(problems.join(' · '))
+      if (ok.length) {
+        setPending((prev) => [
+          ...prev,
+          ...ok.map((file) => ({ id: uid('f'), file, name: file.name, size: file.size })),
+        ])
+      }
+      inputRef.current?.focus()
+    },
+    [plugins, enabled],
+  )
+
+  function send() {
+    const body = text.trim()
+    if (thinking || (!body && !pending.length)) return
+    const sent = pending
+    const user: Message = { id: uid('m'), role: 'user', text: body, attachments: sent, createdAt: Date.now() }
+    setMessages((prev) => [...prev, user])
+    setText('')
+    setPending([])
+    setThinking(true)
+
+    // R1 placeholder reply. R5 replaces this with the chat model and plugin tools.
+    replyTimer.current = window.setTimeout(() => {
+      const fileNote = sent.length ? `Got ${sent.length === 1 ? sent[0].name : `${sent.length} files`}. ` : ''
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: uid('m'),
+          role: 'assistant',
+          text: `${fileNote}The assistant isn't connected yet. Plugin results will appear here once the engine and chat are wired up.`,
+          attachments: [],
+          createdAt: Date.now(),
+        },
+      ])
+      setThinking(false)
+    }, PLACEHOLDER_DELAY_MS)
+  }
+
+  const stop = useCallback(() => {
+    clearTimeout(replyTimer.current)
+    setThinking(false)
+    inputRef.current?.focus()
+  }, [])
+
+  const newChat = useCallback(() => {
+    clearTimeout(replyTimer.current)
+    setThinking(false)
+    setMessages([])
+    setText('')
+    setPending([])
+    inputRef.current?.focus()
+  }, [])
+
+  function toggle(id: string, on: boolean) {
+    setEnabled((prev) => {
+      const next = new Set(prev)
+      if (on) next.add(id)
+      else next.delete(id)
+      return next
+    })
+  }
+
+  function suggest(s: string) {
+    setText(s)
+    inputRef.current?.focus()
+  }
+
+  // Keyboard shortcuts: ⌘K new chat, ⌘/ sidebar, Esc stop or clear the composer.
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      const mod = IS_MAC ? e.metaKey : e.ctrlKey
+      if (mod && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        newChat()
+      } else if (mod && e.key === '/') {
+        e.preventDefault()
+        setSidebarOpen((o) => !o)
+      } else if (e.key === 'Escape') {
+        if (thinking) stop()
+        else if (document.activeElement === inputRef.current) {
+          setText('')
+          setPending([])
+        }
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [thinking, stop, newChat])
+
+  // Drag-and-drop anywhere over the chat. A depth counter avoids flicker when
+  // the pointer crosses child elements.
+  const isFileDrag = (e: DragEvent) => e.dataTransfer.types.includes('Files')
+  const dragHandlers = {
+    onDragEnter: (e: DragEvent) => {
+      if (!isFileDrag(e)) return
+      e.preventDefault()
+      dragDepth.current++
+      setDragging(true)
+    },
+    onDragOver: (e: DragEvent) => {
+      if (isFileDrag(e)) e.preventDefault()
+    },
+    onDragLeave: (e: DragEvent) => {
+      if (!isFileDrag(e)) return
+      dragDepth.current = Math.max(0, dragDepth.current - 1)
+      if (dragDepth.current === 0) setDragging(false)
+    },
+    onDrop: (e: DragEvent) => {
+      if (!isFileDrag(e)) return
+      e.preventDefault()
+      dragDepth.current = 0
+      setDragging(false)
+      void addFiles(e.dataTransfer.files)
+    },
+  }
+
+  return (
+    <div className="app">
+      <SidebarPanel
+        open={sidebarOpen}
+        plugins={plugins}
+        enabled={enabled}
+        onToggle={toggle}
+        onNewChat={newChat}
+        newChatHint={`${MOD}K`}
+      />
+
+      <main className="main" {...dragHandlers}>
+        <header className="topbar">
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={() => setSidebarOpen((o) => !o)}
+            title={`${sidebarOpen ? 'Hide' : 'Show'} sidebar (${MOD}/)`}
+            aria-label={sidebarOpen ? 'Hide sidebar' : 'Show sidebar'}
+            aria-expanded={sidebarOpen}
+          >
+            <SidebarIcon />
+          </button>
+          <div className="active-plugins">
+            {enabledPlugins(plugins, enabled).map((p) => (
+              <span key={p.id} className="pill">{p.name}</span>
+            ))}
+          </div>
+        </header>
+
+        <div className="scroll">
+          {messages.length === 0 ? (
+            <EmptyState
+              accept={accept}
+              suggestions={suggestions}
+              onPick={() => browseRef.current?.click()}
+              onSuggest={suggest}
+            />
+          ) : (
+            <MessageList messages={messages} thinking={thinking} />
+          )}
+        </div>
+
+        <div className="composer-dock">
+          <Composer
+            inputRef={inputRef}
+            text={text}
+            onText={setText}
+            attachments={pending}
+            onRemoveAttachment={(id) => setPending((p) => p.filter((a) => a.id !== id))}
+            onPickFiles={(f) => void addFiles(f)}
+            onSend={send}
+            onStop={stop}
+            busy={thinking}
+            accept={accept}
+          />
+          <p className="hint">
+            <kbd>↵</kbd> send <span>·</span> <kbd>⇧↵</kbd> new line <span>·</span> <kbd>{MOD}K</kbd> new chat{' '}
+            <span>·</span> <kbd>{MOD}/</kbd> sidebar <span>·</span> <kbd>esc</kbd> {thinking ? 'stop' : 'clear'}
+          </p>
+        </div>
+
+        <input
+          ref={browseRef}
+          type="file"
+          multiple
+          hidden
+          accept={accept.join(',')}
+          onChange={(e) => {
+            if (e.target.files?.length) void addFiles(e.target.files)
+            e.target.value = ''
+          }}
+        />
+
+        {dragging && (
+          <div className="drop-overlay" aria-hidden>
+            <div className="drop-overlay-card">
+              {accept.length ? `Drop to attach ${accept.join(' ')}` : 'Enable a plugin to attach files'}
+            </div>
+          </div>
+        )}
+
+        {toast && <div className="toast" role="status">{toast}</div>}
+      </main>
+    </div>
+  )
+}
