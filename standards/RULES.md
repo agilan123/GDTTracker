@@ -1,6 +1,6 @@
 # GD&T rule catalogue (ASME Y14.5-2018)
 
-**Status:** second draft (rewritten from Carter's direction, for Carter to check).
+**Status:** ready for review. Written by Claude from Carter's direction, with Carter's decisions recorded.
 **Task:** C1, with the datum policy from C6 folded in.
 
 This file says, in plain language, how the engine decides what GD&T a part
@@ -50,6 +50,7 @@ over detection.
 |---|---|---|---|
 | `inspection.cmm` | A checkbox in the UI: **"Coordinate measuring machine (CMM)"**. Checked: the part is inspected on a CMM. Unchecked: on an inspection table (surface plate), which decides whether faces with bosses can be datums (section 3.1) and favours three faces at right angles. | key | `true` (checked) |
 | `dimensions.explicit_tolerances` | Every dimension carries its own tolerance on the callout (e.g. `1.250 ±.005`), instead of relying on the title block. | key | `true` |
+| `dimensions.decimal_places` | Decimal places for dimensions written with their own tolerance. | key | `3` (`.XXX`, `±.005`) |
 | `units` | `inch` or `mm`: the units callouts are written in. If the STEP file is in other units, the engine converts. | key | `inch` (first customers are in the US) |
 | `datums.user_selected` | Force datums, e.g. `{"A": "F003", "B": "F010", "C": "F011"}`. | key | none |
 
@@ -206,8 +207,8 @@ with:
 | `.XXX` | ±.005 |
 | Angles | ±0.5° |
 
-Setting: `tables.title_block` [advanced], placeholder values for Carter to
-confirm in C3.
+Setting: `tables.title_block` [advanced]. These are common values from
+industry practice, accepted as v0.1 defaults.
 
 In practice each dimension still carries its own tolerance, so the engine
 writes **every dimension with an explicit tolerance** by default
@@ -280,10 +281,20 @@ never output them. It uses position or runout instead.
 
 ---
 
-## 7. Open questions for Carter
+## 7. Decisions log
 
-1. **Title-block values:** are `.X ±.020`, `.XX ±.010`, `.XXX ±.005`, angles
-   `±0.5°` right for your shop? (Can be settled in C3.)
-2. **Decimal places on explicit tolerances:** when the engine writes a
-   dimension with its own tolerance, should it use `.XXX` (3 places, `±.005`)
-   by default?
+Choices Carter made while this catalogue was written, so they aren't reopened
+by accident:
+
+| Topic | Decision |
+|---|---|
+| Inputs | A STEP part, plus an optional STEP assembly. Without the assembly, part mode. Parsing problems are fixed by the user in chat. |
+| Datum candidates | Never rejected automatically for holes, grooves or splits. Rejected for bosses only when the CMM box is unchecked. |
+| Datum B and C | No built-in preference for holes or planes: assembly context decides. Orthogonal planes are easiest on an inspection table. |
+| Fastener holes | Tapped: position RFS. Clearance: size + position at MMC. No equal split between parts. |
+| Projected zones | On by default for tapped holes. |
+| Inspection | CMM assumed; a checkbox in the UI, checked by default. |
+| Units | Inch by default (first customers are in the US). |
+| Hole position values | Ø0.010 for both tapped and clearance holes in v0.1; will change later. Diametral zones by default. |
+| Linear tolerances | US title block (`.X ±.020`, `.XX ±.010`, `.XXX ±.005`, angles ±0.5°), with every dimension carrying its own tolerance. Default 3 decimal places (Carter would usually use 2; 3 is fine for now). |
+| Gear teeth | Out of scope for v0.1. Test on simple parts such as NIST CTC 1. |
