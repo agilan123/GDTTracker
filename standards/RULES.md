@@ -48,8 +48,8 @@ over detection.
 
 | Setting | Meaning | Level | Default |
 |---|---|---|---|
-| `inspection.method` | `cmm` or `surface_plate`. Decides whether faces with bosses can be datums (section 3.1), and favours three faces at right angles for surface plates. | key | `cmm` |
-| `units` | `mm` or `inch`. | key | from the STEP file |
+| `inspection.method` | `cmm` or `surface_plate`. Decides whether faces with bosses can be datums (section 3.1), and favours three faces at right angles for surface plates. | key | `cmm` (see open question 1) |
+| `units` | `inch` or `mm`: the units callouts are written in. If the STEP file is in other units, the engine converts. | key | `inch` (first customers are in the US) |
 | `datums.user_selected` | Force datums, e.g. `{"A": "F003", "B": "F010", "C": "F011"}`. | key | none |
 
 ---
@@ -122,11 +122,12 @@ context.
 | **Hole/shaft fit** | A cylinder of a neighbour is coaxial with ours. Diameter difference ≈ 0: press or location fit. Small gap: sliding or locating fit. | Locating feature, or functional fit (bearing, pin, spigot). |
 | **Fastener through a clearance hole** | A screw or bolt passes through our hole with a gap. | Clearance hole (section 6.1). |
 | **Fastener in a tapped hole** | Our hole is threaded, or the screw's diameter matches our hole's thread size. | Tapped hole (section 6.1). |
-| **Teeth and locking features** | Gear and spline teeth (a repeated pattern of identical faces around an axis); keys and keyways; retaining-ring grooves; dowels; snap and locking tabs. | Torque transmission or positive locking: high importance. |
+| **Locking features** | Keys and keyways; retaining-ring grooves; dowels; snap and locking tabs. | Positive location or anti-rotation: high importance. |
 | **No contact** | None of the above. | Non-mating: general note only. |
 
-Teeth and locking features are the hardest to detect reliably. v0.1 may only
-flag likely candidates and ask the user to confirm them.
+Locking features are hard to detect reliably. v0.1 may only flag likely
+candidates and ask the user to confirm them. **Gear and spline teeth are out of
+scope for v0.1.** v0.1 is tested on simple prismatic parts such as NIST CTC 1.
 
 ### 4.3 Importance order
 
@@ -136,7 +137,7 @@ most explicit control relative to the right datums:
 1. Primary mounting surface (largest contact with the part ours attaches to)
 2. Locating features (dowels, pilots, spigots, locating faces)
 3. Clocking or anti-rotation features (second dowel, key, flat)
-4. Functional fits and transmission features (bearing bores, shafts, gear teeth, splines)
+4. Functional fits (bearing bores, shafts, pins)
 5. Fastener holes (tapped and clearance)
 6. Other contact surfaces (stops, shoulders)
 7. Non-mating features
@@ -177,12 +178,30 @@ The engine never invents a number. Every value is in the profile:
 
 - **Hole and fastener tolerances:** `rules.tapped_hole_position.value` and
   `rules.clearance_hole_position.value` [key]. These are shop standards, not
-  derived by formula.
+  derived by formula. Defaults, in inches: tapped hole `Ø0.010` RFS, clearance
+  hole `Ø0.005` at MMC (see open question 2).
 - **Fit sizes** (shaft in hole): ISO 286 fit classes from the profile, e.g.
   `rules.fits.locating` [key].
 - **Everything else:** the shop default tables `tables.linear`,
-  `tables.flatness`, `tables.perpendicularity` (ISO 2768-mK, checked in task
-  C3), and the general profile value.
+  `tables.flatness`, `tables.perpendicularity`, and the general profile value.
+  The README draft uses ISO 2768-mK, a metric table. For an inch default, see
+  open question 3.
+
+### 5.1 What a machine shop can hold (inches)
+
+Typical shop capability, used to warn when a tolerance from the profile or the
+user is hard to make:
+
+| Tolerance | Difficulty |
+|---|---|
+| ±0.005" (position zone Ø0.010") and looser | Easily achievable in a normal machine shop |
+| ±0.005" down to ±0.001" | Progressively harder, costlier |
+| ±0.001" (zone Ø0.002") | Tight |
+| ±0.0001" | Borderline unachievable: needs temperature control and stress relief in fixturing |
+
+Setting: `warnings.tight_tolerance` [advanced], default `0.001` inch. Any
+tolerance at or below it produces a warning in the result. The engine never
+loosens a value on its own.
 
 ---
 
@@ -197,8 +216,20 @@ form, so form callouts are added only when function needs more.
 
 | Hole | Callout | Modifier | Why |
 |---|---|---|---|
-| **Tapped hole** (screw threads into it) | Thread size + `|⌖|Ø t|A|B|C|` | none (RFS) | The thread locates the screw. A standard position tolerance from the shop table, no bonus. |
+| **Tapped hole** (screw threads into it) | Thread size + `|⌖|Ø t Ⓟ h|A|B|C|` | none (RFS), projected zone Ⓟ | The thread locates the screw. A standard position tolerance from the shop table, no bonus. Ⓟ (below). |
 | **Clearance hole** (screw passes through) | `Ø size ± tol` + `|⌖|Ø t Ⓜ|A|B|C|` | MMC | When the hole is made larger than its minimum, the screw has more room. MMC passes that on as extra position tolerance. |
+
+**Projected tolerance zone (Ⓟ) on tapped holes, on by default.** A screw
+follows the tapped hole's axis out of the part. If that axis tilts, the screw
+leans and can hit the side of the clearance hole in the part bolted on top,
+even when the tapped hole is "in position" at its own surface. Ⓟ moves the
+tolerance zone up out of the part, over the height `h` where the screw passes
+through the mating part, so the tilt is controlled where it matters.
+
+- In assembly mode, `h` = thickness of the mating part at that hole.
+- In part mode there is no mating part: use `rules.tapped_hole_position.projected_height`
+  if the profile sets one. Otherwise leave Ⓟ off and warn.
+- Setting: `rules.tapped_hole_position.projected` [key], default `true`.
 
 Patterns of identical holes with the same role are called out once: `4× Ø9 ±0.1 |⌖|Ø0.25Ⓜ|A|B|C|`.
 Tolerances are **not** split between mating parts by formula. Each hole type
@@ -211,7 +242,6 @@ gets its own shop value (section 5).
 | **Shaft, pin or boss fitting into another part** | `Ø size` + `|⌖|Ø t Ⓜ|A|B|` (add C if clocking matters) | MMC for clearance fits, RFS for press and location fits |
 | **Bearing or press-fit bore** | `Ø size` (fit class) + `|⌖|Ø t|A|B|` | RFS |
 | **Rotating shaft journals** | `Ø size` + total runout `|⌰| t |A-B|` | none |
-| **Gear, spline teeth** | Gear data (module, tooth count, quality grade) is out of scope in v0.1. Call out the blank: runout of the pitch or major diameter to the bore or shaft axis. | none |
 | **Keyway, key slot** | Width + `|⌖| t Ⓜ|A|B|` on the slot's centre plane | MMC |
 | **Slot or tab** | Width + `|⌖| t Ⓜ|A|B|C|` on its centre plane | MMC |
 | **Mating plane, not a datum** (stop, shoulder) | Profile of a surface `|⌓| t |A|B|C|` | none |
@@ -225,13 +255,17 @@ never output them. It uses position or runout instead.
 
 ## 7. Open questions for Carter
 
-1. **Default hole tolerances:** your examples were `⌖ 0.010 |A|B|C|` for a
-   tapped hole and `⌖ 0.005 Ⓜ |A|B|C|` for a clearance hole. Are those inches,
-   and should they be the profile defaults? (In practice the clearance hole
-   ends up with more than 0.005, because of the MMC bonus.)
-2. **Projected tolerance zone:** should tapped holes get Ⓟ (projected zone, the
-   height of the mating part) by default, or only on request?
-3. **"Very simple parts":** should the engine guess `surface_plate` for simple
-   prismatic parts, or always leave it to the user (default `cmm`)?
-4. **Teeth and locking features:** OK for v0.1 to flag them and ask the user,
-   with the gear tooth data left out of scope?
+1. **Guessing the inspection method:** `surface_plate` is a setting value, not a
+   part name: it means the part is checked on a granite inspection table
+   instead of a CMM. Should the engine **guess** `surface_plate` for simple
+   parts (only flat faces and straight holes, few features, as with CTC 1), or
+   always use `cmm` unless the user changes it?
+2. **Position zone vs ±:** a position tolerance is written as the total
+   diameter of the zone, so "±0.005 in location" is `⌖ Ø0.010`. Your clearance
+   hole example `⌖ Ø0.005 Ⓜ` is tighter than the tapped hole's `Ø0.010`. Is
+   that intended (the MMC bonus makes up for it), or should both default to
+   `Ø0.010`?
+3. **Inch shop tables:** ISO 2768-mK is metric. Should the first profile (C3)
+   use a US title-block style instead, where tolerance follows the number of
+   decimal places (for example `.X ±.020`, `.XX ±.010`, `.XXX ±.005`, angles
+   `±0.5°`)? If so, what are your shop's values?
