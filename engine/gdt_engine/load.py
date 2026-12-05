@@ -59,8 +59,9 @@ def faces(shape: TopoDS_Shape) -> list[TopoDS_Face]:
 
 
 def bounding_box(shape: TopoDS_Shape) -> tuple[tuple[float, ...], tuple[float, ...]]:
-    """Tight box: union of each face's optimal box. (The box of the whole
-    shape is inflated on some files, by about +/-590 mm on NIST CTC 1.)"""
+    """Tight box: union of each face's optimal box. Plain BRepBndLib.Add can
+    leave slack (an earlier prototype saw a box far larger than the part);
+    on a freshly loaded CTC 1 both methods agree."""
     box = Bnd_Box()
     for f in faces(shape):
         BRepBndLib.AddOptimal_s(f, box, True, False)
