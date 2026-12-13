@@ -73,6 +73,40 @@ Every browser test also fails if the page logs an error to the console.
 | Extensions | Upper-case extensions (`.CSV`) are rejected |
 | Owner comment | A `"$comment"` field is allowed |
 
+### R3: settings form (`e2e/r3-settings.spec.ts`)
+
+| Test | Checks |
+|---|---|
+| Key settings | Key settings show (units, CMM, decimal places); advanced ones and the Title block card don't |
+| Advanced mode | The switch shows every setting and is remembered after a reload |
+| Controls | Switch, segmented control, number box with unit (`in`) and text box show the schema defaults |
+| Change | Changing two settings shows "2 changed" and a reset dot, and saves only those two values |
+| Reload | Changed settings survive a reload |
+| Reset | The dot resets one setting; Reset clears all and saved overrides become `{}` |
+| Back to default | Changing a value and changing it back counts as no change |
+| Errors | `9` decimal places shows "Must be at most 4"; datum `face 3` shows "Not in the expected format"; fixing it clears the error |
+| Half-typed number | An empty number box is flagged and not saved; a valid number is saved |
+| Sent to the plugin | The JSON preview holds exactly the changed values |
+| Reply | The placeholder reply says "1 setting changed from the defaults." |
+| Plugin off | Its settings disappear but are kept for when it's switched back on |
+
+### R3: schema to form (`src/settings/settings.test.ts`, unit)
+
+| Test | Checks |
+|---|---|
+| Identity fields | `schema`, `id`, `label` (const or readOnly) aren't shown |
+| Types | Enum, boolean, number, string and nested string fields map to the right controls and levels |
+| `$ref` | References resolve, and `title`/`default` next to a `$ref` win |
+| Inheritance | Settings inherit `x-level` from their group; with none anywhere they're advanced |
+| Visibility | Advanced-only groups are hidden in key mode |
+| Fallback | Arrays become a JSON box |
+| Labels | `decimal_places` becomes "Decimal places" when there's no title |
+| Defaults | Nested defaults are collected and validate against the schema |
+| Overrides | Only changed values, nested; back to default means no override; forced datums from `null` and back |
+| Merge patch | Defaults + overrides round-trip; `null` removes a key (RFC 7386) |
+| Validation | Range, whole-number, exclusive-minimum and pattern errors in plain words, keyed by path |
+| Schema lookup | The GD&T manifest finds its schema; a missing one is an error message; no `settings_schema` means no settings |
+
 ## Writing a new test
 
 - **Browser test:** add a `test(...)` to the matching `e2e/r<N>-*.spec.ts`, or a

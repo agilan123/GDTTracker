@@ -4,12 +4,13 @@ What the app looks like and how it behaves, one page per task. The screenshots
 come from the real app and are regenerated with `npm run docs:screenshots` in
 `ui/`.
 
-![The app's first screen](img/r1-empty-light.png)
+![The app's first screen](img/r3-key-light.png)
 
 | Page | Task | What it covers |
 |---|---|---|
 | [R1: app shell](R1-app-shell.md) | R1 | Chat layout, sidebar, attaching files, file checks, thinking state, shortcuts |
 | [R2: plugins](R2-plugins.md) | R2 | Plugins as JSON files, the error box, remembered on/off choices |
+| [R3: settings](R3-settings.md) | R3 | The settings form generated from a schema, key vs advanced, overrides |
 
 ## Running the app
 
