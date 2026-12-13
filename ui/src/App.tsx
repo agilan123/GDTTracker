@@ -6,8 +6,10 @@ import { Sidebar as SidebarIcon } from './components/Icons'
 import { MessageList } from './components/MessageList'
 import { SidebarPanel } from './components/SidebarPanel'
 import { PLUGINS, PLUGIN_ERRORS } from './plugins/discover'
-import { loadDisabled, saveDisabled } from './plugins/persist'
+import { loadDisabled, loadOverrides, loadShowAdvanced, saveDisabled, saveOverrides, saveShowAdvanced } from './plugins/persist'
 import { acceptedExtensions, enabledPlugins, validateFile } from './plugins/registry'
+import { changedPaths } from './settings/values'
+import type { JsonObject } from './settings/values'
 import type { Attachment, Message } from './types'
 
 let seq = 0
@@ -29,6 +31,8 @@ export default function App() {
   const [text, setText] = useState('')
   const [pending, setPending] = useState<Attachment[]>([])
   const [thinking, setThinking] = useState(false)
+  const [overrides, setOverrides] = useState<Record<string, JsonObject>>(() => loadOverrides() as Record<string, JsonObject>)
+  const [showAdvanced, setShowAdvanced] = useState(loadShowAdvanced)
   const [toast, setToast] = useState<string | null>(null)
   const [dragging, setDragging] = useState(false)
   const dragDepth = useRef(0)
@@ -74,6 +78,11 @@ export default function App() {
     const body = text.trim()
     if (thinking || (!body && !pending.length)) return
     const sent = pending
+    // R5 sends these overrides with each run; for now the reply just counts them.
+    const changeCount = enabledPlugins(plugins, enabled).reduce(
+      (n, p) => n + changedPaths(overrides[p.id] ?? {}).length,
+      0,
+    )
     const user: Message = { id: uid('m'), role: 'user', text: body, attachments: sent, createdAt: Date.now() }
     setMessages((prev) => [...prev, user])
     setText('')
@@ -83,12 +92,13 @@ export default function App() {
     // R1 placeholder reply. R5 replaces this with the chat model and plugin tools.
     replyTimer.current = window.setTimeout(() => {
       const fileNote = sent.length ? `Got ${sent.length === 1 ? sent[0].name : `${sent.length} files`}. ` : ''
+      const settingsNote = changeCount ? `${changeCount === 1 ? '1 setting' : `${changeCount} settings`} changed from the defaults. ` : ''
       setMessages((prev) => [
         ...prev,
         {
           id: uid('m'),
           role: 'assistant',
-          text: `${fileNote}The assistant isn't connected yet. Plugin results will appear here once the engine and chat are wired up.`,
+          text: `${fileNote}${settingsNote}The assistant isn't connected yet. Plugin results will appear here once the engine and chat are wired up.`,
           attachments: [],
           createdAt: Date.now(),
         },
@@ -125,6 +135,19 @@ export default function App() {
       else next.delete(id)
       return next
     })
+  }
+
+  function changeOverrides(pluginId: string, o: JsonObject) {
+    const next = { ...overrides }
+    if (Object.keys(o).length) next[pluginId] = o
+    else delete next[pluginId]
+    setOverrides(next)
+    saveOverrides(next)
+  }
+
+  function changeShowAdvanced(on: boolean) {
+    setShowAdvanced(on)
+    saveShowAdvanced(on)
   }
 
   function suggest(s: string) {
@@ -188,6 +211,10 @@ export default function App() {
         plugins={plugins}
         errors={PLUGIN_ERRORS}
         enabled={enabled}
+        overrides={overrides}
+        onOverrides={changeOverrides}
+        showAdvanced={showAdvanced}
+        onShowAdvanced={changeShowAdvanced}
         onToggle={toggle}
         onNewChat={newChat}
         newChatHint={`${MOD}K`}

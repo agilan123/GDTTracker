@@ -1,5 +1,8 @@
+import { settingsSchemaFor } from '../settings/schemas'
+import type { JsonObject } from '../settings/values'
 import type { ManifestError, PluginManifest } from '../types'
 import { Compose, Cube, Logo, Sliders, Warning } from './Icons'
+import { SettingsPanel } from './SettingsPanel'
 import { Toggle } from './Toggle'
 
 interface Props {
@@ -10,9 +13,15 @@ interface Props {
   onToggle: (id: string, on: boolean) => void
   onNewChat: () => void
   newChatHint: string
+  overrides: Record<string, JsonObject>
+  onOverrides: (pluginId: string, overrides: JsonObject) => void
+  showAdvanced: boolean
+  onShowAdvanced: (on: boolean) => void
 }
 
-export function SidebarPanel({ open, plugins, errors, enabled, onToggle, onNewChat, newChatHint }: Props) {
+export function SidebarPanel({
+  open, plugins, errors, enabled, onToggle, onNewChat, newChatHint, overrides, onOverrides, showAdvanced, onShowAdvanced,
+}: Props) {
   const active = plugins.filter((p) => enabled.has(p.id))
   return (
     <aside className={`sidebar${open ? '' : ' closed'}`} aria-label="Sidebar" aria-hidden={!open}>
@@ -61,26 +70,52 @@ export function SidebarPanel({ open, plugins, errors, enabled, onToggle, onNewCh
         )}
       </section>
 
-      {/* One settings section per enabled plugin. R3 fills each with a form
-          generated from the plugin's settings_schema. */}
+      {/* One settings form per enabled plugin, generated from its settings_schema (R3). */}
       <section className="side-section">
-        <h2 className="side-label">Settings</h2>
+        <div className="side-label-row">
+          <h2 className="side-label">Settings</h2>
+          {active.length > 0 && (
+            <label className="advanced-switch">
+              Advanced
+              <Toggle checked={showAdvanced} onChange={onShowAdvanced} label="Show advanced settings" />
+            </label>
+          )}
+        </div>
         {active.length === 0 && (
           <div className="settings-slot">
             <Sliders />
             <p>Enable a plugin to see its settings.</p>
           </div>
         )}
-        {active.map((p) => (
-          <div key={p.id} className="settings-slot">
-            <Sliders />
-            <p>
-              <strong>{p.name}</strong>
-              <br />
-              {p.settings_schema ? 'Settings form coming soon.' : 'This plugin has no settings.'}
-            </p>
-          </div>
-        ))}
+        {active.map((p) => {
+          const found = settingsSchemaFor(p)
+          if (!found) {
+            return (
+              <div key={p.id} className="settings-slot">
+                <Sliders />
+                <p><strong>{p.name}</strong><br />This plugin has no settings.</p>
+              </div>
+            )
+          }
+          if ('error' in found) {
+            return (
+              <div key={p.id} className="settings-slot error">
+                <Warning />
+                <p><strong>{p.name}</strong><br />{found.error}</p>
+              </div>
+            )
+          }
+          return (
+            <SettingsPanel
+              key={p.id}
+              pluginName={p.name}
+              schema={found.schema}
+              overrides={overrides[p.id] ?? {}}
+              onChange={(o) => onOverrides(p.id, o)}
+              showAdvanced={showAdvanced}
+            />
+          )
+        })}
       </section>
     </aside>
   )

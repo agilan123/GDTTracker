@@ -35,7 +35,7 @@ test.describe('R2 plugin registry', () => {
 
   test('an enabled plugin gets a settings section, a disabled one does not', async ({ page }) => {
     const settings = page.locator('.side-section', { has: page.getByRole('heading', { name: 'Settings' }) })
-    await expect(settings).toContainText('GD&T')
+    await expect(settings.getByLabel('GD&T settings')).toBeVisible()
     await page.getByRole('switch', { name: 'Enable GD&T' }).click()
     await expect(settings).toContainText('Enable a plugin to see its settings.')
   })

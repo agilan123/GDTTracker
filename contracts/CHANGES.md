@@ -3,6 +3,16 @@
 Newest first. Adding an optional field: note it here. Renaming or removing a
 field: propose it here and get all three owners to agree before merging.
 
+## Note: GD&T settings use a UI-side stand-in until C2 (Rahul, R3), no contract change
+
+`ui/plugins/gdt.json` points `settings_schema` at
+`ui/plugins/schemas/gdt-profile.draft.schema.json`, a stand-in copied from
+Carter's `standards/RULES.md` (PR #5) so the settings form (R3) could be built
+and tested. It isn't a contract. **Carter:** when `contracts/profile.schema.json`
+exists, the manifest goes back to that path and the stand-in is deleted. The
+form reads `title`, `description`, `default`, `x-level` (key | advanced,
+inherited from groups) and an optional `x-unit`; see `docs/ui/R3-settings.md`.
+
 ## plugin.schema.json v0.1 (Rahul, R2): new file, needs a look from Agilan and Carter
 
 Created from the README's draft manifest, with these differences:

@@ -88,5 +88,40 @@ test('R2 a second plugin and a broken manifest', async ({ page }) => {
   } finally {
     rmSync(extra, { force: true })
     rmSync(broken, { force: true })
+    // Wait until the dev server serves the app without them again, so later
+    // screenshots don't show the demo plugins.
+    await expect(async () => {
+      await page.goto('/')
+      await expect(page.locator('.plugin-name')).toHaveText(['GD&T'], { timeout: 500 })
+    }).toPass({ timeout: 15_000 })
   }
+})
+
+const settingRow = (page: Page, path: string) => page.locator(`.set-row[data-path="${path}"]`)
+
+for (const scheme of ['light', 'dark'] as const) {
+  test(`R3 key settings (${scheme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme })
+    await page.goto('/')
+    await shot(page, `r3-key-${scheme}`)
+  })
+}
+
+test('R3 changed settings and an error', async ({ page }) => {
+  await page.goto('/')
+  await settingRow(page, 'units').getByRole('radio', { name: 'mm' }).click()
+  await settingRow(page, 'inspection.cmm').getByRole('switch').click()
+  await settingRow(page, 'dimensions.decimal_places').getByRole('textbox').fill('9')
+  await page.waitForTimeout(400)
+  await page.locator('.sidebar').screenshot({ path: `${IMG}r3-changed.png`, animations: 'disabled' })
+})
+
+test('R3 advanced settings, full list', async ({ page }) => {
+  await page.setViewportSize({ width: 1360, height: 2300 })
+  await page.goto('/')
+  await page.getByRole('switch', { name: 'Show advanced settings' }).click()
+  await settingRow(page, 'datums.part_mode.prefer').getByRole('radio', { name: 'holes' }).click()
+  await page.getByText('Sent to the plugin').click()
+  await page.waitForTimeout(400)
+  await page.locator('.sidebar').screenshot({ path: `${IMG}r3-advanced.png`, animations: 'disabled' })
 })

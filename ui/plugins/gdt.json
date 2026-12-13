@@ -1,5 +1,5 @@
 {
-  "$comment": "OWNER: Rahul (ui/). Manifest for the GD&T plugin. Endpoints are Agilan's engine (A5); settings come from Carter's profile schema (C2).",
+  "$comment": "OWNER: Rahul (ui/). Manifest for the GD&T plugin. Endpoints are Agilan's engine (A5). settings_schema points at a UI-side stand-in until Carter's contracts/profile.schema.json (C2) exists; then change it to that path.",
   "schema": "plugin/0.1",
   "id": "gdt",
   "name": "GD&T",
@@ -11,7 +11,7 @@
     "Explain how the datums were chosen",
     "Use ISO GPS instead of ASME"
   ],
-  "settings_schema": "contracts/profile.schema.json",
+  "settings_schema": "ui/plugins/schemas/gdt-profile.draft.schema.json",
   "profiles_endpoint": { "method": "GET", "url": "http://127.0.0.1:8001/v1/profiles" },
   "run": {
     "method": "POST",

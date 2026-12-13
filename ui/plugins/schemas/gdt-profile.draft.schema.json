@@ -1,0 +1,270 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "STAND-IN by Rahul (ui/) for R3, NOT a contract. Carter owns the real file, contracts/profile.schema.json (task C2); when it exists, point ui/plugins/gdt.json's settings_schema at it and delete this file. Settings, levels and defaults are copied from standards/RULES.md on Carter's feature/C1 (PR #5) and the README's draft profile. Values are in inches.",
+  "title": "GD&T profile (stand-in)",
+  "type": "object",
+  "x-level": "key",
+  "properties": {
+    "schema": { "const": "gdt-profile/0.1", "readOnly": true },
+    "id": { "type": "string", "readOnly": true, "default": "asme-y14.5-2018_us-titleblock-inch" },
+    "label": { "type": "string", "readOnly": true, "default": "ASME Y14.5-2018, US title block, inch" },
+    "units": {
+      "title": "Units",
+      "description": "Units the callouts are written in. If the STEP file uses other units, the engine converts.",
+      "enum": ["inch", "mm"],
+      "default": "inch",
+      "x-level": "key"
+    },
+    "size_principle": {
+      "title": "Size principle",
+      "description": "Envelope follows ASME Rule #1 (size limits also control form). Independency follows ISO 8015.",
+      "oneOf": [
+        { "const": "envelope", "title": "Envelope (ASME)" },
+        { "const": "independency", "title": "Independency (ISO)" }
+      ],
+      "default": "envelope",
+      "x-level": "advanced"
+    },
+    "inspection": {
+      "title": "Inspection",
+      "type": "object",
+      "properties": {
+        "cmm": {
+          "title": "Coordinate measuring machine (CMM)",
+          "description": "Checked: the part is inspected on a CMM. Unchecked: on an inspection table (surface plate), which rules out faces with bosses as datums and favours three faces at right angles.",
+          "type": "boolean",
+          "default": true,
+          "x-level": "key"
+        }
+      }
+    },
+    "dimensions": {
+      "title": "Dimensions",
+      "type": "object",
+      "properties": {
+        "explicit_tolerances": {
+          "title": "Tolerance on every dimension",
+          "description": "Every dimension carries its own tolerance (e.g. 1.250 ±.005) instead of relying on the title block.",
+          "type": "boolean",
+          "default": true,
+          "x-level": "key"
+        },
+        "decimal_places": {
+          "title": "Decimal places",
+          "description": "For dimensions written with their own tolerance. 3 means .XXX (±.005).",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4,
+          "default": 3,
+          "x-level": "key"
+        }
+      }
+    },
+    "datums": {
+      "title": "Datums",
+      "type": "object",
+      "properties": {
+        "user_selected": {
+          "title": "Force datums",
+          "description": "Feature ids to use as datums, e.g. F003. Leave empty to let the engine choose.",
+          "type": ["object", "null"],
+          "default": null,
+          "x-level": "key",
+          "additionalProperties": false,
+          "properties": {
+            "A": { "title": "Datum A", "type": "string", "pattern": "^F\\d{3,}$" },
+            "B": { "title": "Datum B", "type": "string", "pattern": "^F\\d{3,}$" },
+            "C": { "title": "Datum C", "type": "string", "pattern": "^F\\d{3,}$" }
+          }
+        },
+        "part_mode": {
+          "title": "Part mode",
+          "type": "object",
+          "properties": {
+            "prefer": {
+              "title": "Prefer for B and C",
+              "description": "Without an assembly: use the three-plane frame, or a locating hole pair when the part has one.",
+              "enum": ["planes", "holes"],
+              "default": "planes",
+              "x-level": "advanced"
+            }
+          }
+        },
+        "allow_common_axis": {
+          "title": "Allow common axis (A-B)",
+          "description": "A turned part located on two journals uses their common axis as the datum.",
+          "type": "boolean",
+          "default": true,
+          "x-level": "advanced"
+        },
+        "candidates": {
+          "title": "Candidates",
+          "type": "object",
+          "properties": {
+            "cylinder": {
+              "title": "Cylinders",
+              "type": "object",
+              "properties": {
+                "min_length_ratio": {
+                  "title": "Minimum length ÷ diameter",
+                  "description": "A hole or boss must be at least this long, relative to its diameter, to be a datum.",
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 10,
+                  "default": 0.3,
+                  "x-level": "advanced"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "rules": {
+      "title": "Rules",
+      "type": "object",
+      "properties": {
+        "datum_a_flatness": {
+          "title": "Flatness on datum A",
+          "type": "object",
+          "properties": {
+            "enabled": { "title": "Flatness on datum A", "type": "boolean", "default": true, "x-level": "key" }
+          }
+        },
+        "datum_b_control": {
+          "title": "Datum B control",
+          "type": "object",
+          "properties": {
+            "material_condition": { "$ref": "#/$defs/material_condition", "title": "Modifier", "description": "Material condition modifier: MMC (maximum), LMC (least) or RFS (regardless of feature size).", "default": "MMC", "x-level": "key" }
+          }
+        },
+        "datum_c_control": {
+          "title": "Datum C control",
+          "type": "object",
+          "properties": {
+            "material_condition": { "$ref": "#/$defs/material_condition", "title": "Modifier", "description": "Material condition modifier: MMC (maximum), LMC (least) or RFS (regardless of feature size).", "default": "MMC", "x-level": "key" }
+          }
+        },
+        "tapped_hole_position": {
+          "title": "Tapped holes",
+          "type": "object",
+          "properties": {
+            "value": { "$ref": "#/$defs/tolerance", "title": "Position tolerance (Ø)", "default": 0.01, "x-level": "key" },
+            "projected": {
+              "title": "Projected zone Ⓟ",
+              "description": "Moves the tolerance zone out of the part, over the height where the screw passes through the mating part.",
+              "type": "boolean",
+              "default": true,
+              "x-level": "key"
+            }
+          }
+        },
+        "clearance_hole_position": {
+          "title": "Clearance holes",
+          "type": "object",
+          "properties": {
+            "value": { "$ref": "#/$defs/tolerance", "title": "Position tolerance (Ø)", "default": 0.01, "x-level": "key" },
+            "material_condition": { "$ref": "#/$defs/material_condition", "title": "Modifier", "description": "Material condition modifier: MMC (maximum), LMC (least) or RFS (regardless of feature size).", "default": "MMC", "x-level": "advanced" }
+          }
+        },
+        "hole_position": {
+          "title": "Hole position",
+          "type": "object",
+          "properties": {
+            "zone_shape": {
+              "title": "Zone shape",
+              "oneOf": [
+                { "const": "diameter", "title": "Diametral (Ø)" },
+                { "const": "rectangular", "title": "Rectangular (±)" }
+              ],
+              "default": "diameter",
+              "x-level": "advanced"
+            }
+          }
+        },
+        "fits": {
+          "title": "Fits",
+          "type": "object",
+          "properties": {
+            "locating": {
+              "title": "Locating fit (ISO 286)",
+              "description": "Hole/shaft fit class for locating features, e.g. H7/g6.",
+              "type": "string",
+              "pattern": "^[A-Za-z]{1,2}\\d{1,2}/[A-Za-z]{1,2}\\d{1,2}$",
+              "default": "H7/g6",
+              "x-level": "key"
+            }
+          }
+        }
+      }
+    },
+    "tables": {
+      "title": "Title block",
+      "type": "object",
+      "properties": {
+        "title_block": {
+          "title": "Title block",
+          "type": "object",
+          "x-level": "advanced",
+          "properties": {
+            "one_place": { "$ref": "#/$defs/tolerance", "title": ".X tolerance (±)", "default": 0.02 },
+            "two_place": { "$ref": "#/$defs/tolerance", "title": ".XX tolerance (±)", "default": 0.01 },
+            "three_place": { "$ref": "#/$defs/tolerance", "title": ".XXX tolerance (±)", "default": 0.005 },
+            "angle": { "title": "Angle tolerance (±)", "type": "number", "exclusiveMinimum": 0, "maximum": 10, "default": 0.5, "x-unit": "°" }
+          }
+        }
+      }
+    },
+    "warnings": {
+      "title": "Warnings",
+      "type": "object",
+      "properties": {
+        "tight_tolerance": {
+          "$ref": "#/$defs/tolerance",
+          "title": "Warn at or below",
+          "description": "Any tolerance at or below this is flagged as hard to make. The engine never loosens a value on its own.",
+          "default": 0.001,
+          "x-level": "advanced"
+        }
+      }
+    },
+    "assembly": {
+      "title": "Assembly",
+      "type": "object",
+      "properties": {
+        "parent": {
+          "title": "Mounts to",
+          "description": "The part this one mounts to, if the engine can't tell. Empty: the neighbour with the largest contact area.",
+          "type": "string",
+          "default": "",
+          "x-level": "key"
+        },
+        "contact_tolerance": {
+          "title": "Contact tolerance",
+          "description": "Parts within this distance count as touching.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 5,
+          "default": 0.05,
+          "x-unit": "mm",
+          "x-level": "advanced"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "material_condition": {
+      "oneOf": [
+        { "const": "MMC", "title": "MMC" },
+        { "const": "LMC", "title": "LMC" },
+        { "const": "RFS", "title": "RFS" }
+      ]
+    },
+    "tolerance": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 1,
+      "x-unit": "in"
+    }
+  }
+}
