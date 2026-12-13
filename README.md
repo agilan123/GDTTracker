@@ -54,6 +54,8 @@ standards/                 Carter
 engine/                    Agilan (Python)
 ui/                        Rahul
 samples/                   NIST STEP files, gitignored (engine/scripts/fetch_samples.sh)
+part_log/                  last 100 parts measured: reports, metrics, cache; gitignored
+                           (python -m gdt_engine.partlog, from engine/)
 docs/
   features/                one feature report per task/PR, e.g. docs/features/A2.md
   features/_TEMPLATE.md    copy this to start a report
