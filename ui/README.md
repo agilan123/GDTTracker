@@ -10,13 +10,18 @@ npm run dev      # http://localhost:5173
 npm run build    # type-check + production build into ui/dist
 npm run lint
 npm test         # unit tests (Vitest)
+npm run test:e2e # browser tests (Playwright); first run: npx playwright install chromium
 ```
+
+Test cases and more commands: [TESTING.md](TESTING.md). What the UI looks
+like, with screenshots: [docs/ui/](../docs/ui/README.md).
 
 Needs Node 20 or newer (`brew install node`).
 
 ## Layout
 
 ```
+e2e/                      browser tests (Playwright) and the docs screenshot script
 plugins/                  one manifest per plugin (*.json), checked against
                           contracts/plugin.schema.json
 src/

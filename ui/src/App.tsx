@@ -226,6 +226,7 @@ export default function App() {
         </div>
 
         <div className="composer-dock">
+          {toast && <div className="toast" role="status">{toast}</div>}
           <Composer
             inputRef={inputRef}
             text={text}
@@ -264,7 +265,6 @@ export default function App() {
           </div>
         )}
 
-        {toast && <div className="toast" role="status">{toast}</div>}
       </main>
     </div>
   )
