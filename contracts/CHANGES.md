@@ -3,6 +3,24 @@
 Newest first. Adding an optional field: note it here. Renaming or removing a
 field: propose it here and get all three owners to agree before merging.
 
+## Note and two proposals: results use a UI-side stand-in until A4 (Rahul, R4), for Agilan
+
+The callout table (R4) is built against
+`ui/src/renderers/fixtures/result.ctc1.draft.json`, a stand-in that follows the
+README's `gdt-result/0.1` example. It isn't a contract. **Agilan:** when
+`contracts/fixtures/result.ctc1.json` exists, `ui/src/renderers/samples.ts`
+switches to it and the stand-in is deleted. The fields the table reads are
+listed in `docs/ui/R4-callouts.md` ("For Agilan"). Unknown fields are ignored,
+and any `gdt-result/0.x` is accepted.
+
+Proposed optional additions to the result (the UI handles both with or without them):
+
+- **`warnings[]` may be an object** `{ "callout": "C05", "message": "…" }` as
+  well as a string, so the UI can flag the row the warning is about.
+- **`callouts[].frames[].projected`**: a number, the projected tolerance zone
+  height (drawn Ⓟ12), for tapped holes. It matches the `projected` setting in
+  Carter's rule catalogue.
+
 ## Note: GD&T settings use a UI-side stand-in until C2 (Rahul, R3), no contract change
 
 `ui/plugins/gdt.json` points `settings_schema` at

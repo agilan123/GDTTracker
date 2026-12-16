@@ -4,7 +4,7 @@ There are two kinds of tests:
 
 | Kind | Tool | What it checks | Where |
 |---|---|---|---|
-| **Unit tests** | [Vitest](https://vitest.dev) | Plain functions with no browser, such as manifest loading | `ui/src/**/*.test.ts` |
+| **Unit tests** | [Vitest](https://vitest.dev) | Plain functions with no browser, such as manifest loading, plus components rendered to HTML | `ui/src/**/*.test.ts(x)` |
 | **Browser tests** ("end-to-end") | [Playwright](https://playwright.dev) | The real app in a real browser: clicking, typing, uploading, shortcuts | `ui/e2e/*.spec.ts` |
 
 ## First-time setup
@@ -49,6 +49,26 @@ Every browser test also fails if the page logs an error to the console.
 | Esc clears | Esc in the message box clears its text and files |
 | Shortcuts | ⌘K (Ctrl+K on Windows/Linux) starts a new chat; ⌘/ hides and shows the sidebar |
 | No plugins | With every plugin off, the drop card is disabled and files are refused |
+
+### R1: unit tests
+
+| File | Test | Checks |
+|---|---|---|
+| `src/plugins/validate-file.test.ts` | Real STEP | `part.stp` and `PART.STEP` with the `ISO-10303-21` header pass |
+| | Wrong type | `notes.txt` → "only .step, .stp files are supported" |
+| | No plugins | With GD&T off, every file → "enable a plugin to attach files" |
+| | Empty | A 0-byte file → "the file is empty" |
+| | Not STEP | A `.step` without the header → "doesn't look like a valid .step file" |
+| | Byte-order mark | A BOM and spaces before the header are ignored |
+| | 50 MB | One byte over the limit is rejected, exactly 50 MB passes (no 50 MB file is created) |
+| | Plugin limit | A plugin's own `maxBytes` wins over the default |
+| | Extensions | `Part.Rev-C.STEP` → `.step`; no dot → none; accepted list follows the toggles |
+| `src/shortcuts.test.ts` | Mac | ⌘K new chat (also with Caps Lock), ⌘/ sidebar; Ctrl does nothing |
+| | Windows, Linux | Ctrl+K and Ctrl+/; ⌘ does nothing |
+| | Esc | Always means stop or clear; plain letters do nothing |
+| | Apple detection | Mac and iPad user agents use ⌘; Windows and Linux don't |
+| `src/placeholder.test.ts` | Reply text | Names one file, counts several, counts changed settings, says plainly when a sample result is shown |
+| `src/format.test.ts` | File sizes | `812 B`, `1.4 KB`, `50 MB`, no trailing `.0` |
 
 ### R2: plugin registry (`e2e/r2-plugins.spec.ts`)
 
@@ -107,11 +127,52 @@ Every browser test also fails if the page logs an error to the console.
 | Validation | Range, whole-number, exclusive-minimum and pattern errors in plain words, keyed by path |
 | Schema lookup | The GD&T manifest finds its schema; a missing one is an error message; no `settings_schema` means no settings |
 
+### R4: callout table (`e2e/r4-callouts.spec.ts`)
+
+| Test | Checks |
+|---|---|
+| Sample card | Sending a STEP file shows the card with the Sample badge, "8 callouts · 3 datums · mm · 120 faces" and 8 rows; the reply says it isn't from your file |
+| No card | A message without a STEP file gets a plain reply and no card |
+| Frames | C04's frame has the cells ⌖, Ø0.4Ⓜ, A, B, C; C05 has two stacked frames; C01 says "Plane · datum A" |
+| Open a row | Clicking anywhere on a row opens it (rationale, rule, text form); clicking the chevron closes it |
+| Keyboard | Enter opens a row, Space closes it |
+| Expand all | Opens all 8 rows; Collapse all closes them |
+| Warnings | Only C05 has ⚠; "2 warnings" at the bottom; C05's detail shows its warning |
+| Copy | The clipboard gets the part name and one line per callout |
+| Fits | No sideways scrolling in a normal window |
+| Narrow window | At 420 px wide the page doesn't scroll sideways; the table scrolls inside its card |
+| New chat | ⌘K clears the result |
+
+### R4: reading and drawing results (`src/renderers/result.test.ts`, `src/renderers/CalloutTable.test.tsx`, unit)
+
+| Test | Checks |
+|---|---|
+| Fixture | The stand-in CTC 1 result is read: 8 callouts |
+| Versions | Any `gdt-result/0.x` is accepted and unknown fields are ignored; `1.0` is refused in plain words |
+| Broken results | The bad callout is named: "Callout C04 has a frame with no tolerance value."; non-objects and missing `callouts` are refused |
+| README example | C04 becomes exactly `4× Ø25 ±0.2 \|⌖\|Ø0.4Ⓜ\|A\|B\|C\|` |
+| Text round trip | Every callout's text form, rebuilt from its parts, equals the fixture's `text` |
+| Sizes | `Ø25 ±0.2`, `Ø8.5 +0.1/0`, `Ø60 0/−0.05`, `50`, `R5 ±0.1` |
+| Zones | Ⓜ, Ⓛ, nothing for RFS, no Ø for width zones, Ⓟ12 for projected |
+| Symbols | All 14 ASME characteristics have their own one-character symbol; unknown ones show as words |
+| Numbers | Floating-point noise trimmed (`0.1 + 0.2` → `0.3`) |
+| Features | "4 holes", "6 tapped holes", "Plane"; unknown features → "2 features" |
+| Datums | Collected across composite frames without repeats; datum features know their letter |
+| Warnings | Linked to a callout from an object or a leading id; ids that aren't callouts aren't linked |
+| Overrides | Counted as leaf values (2 in the sample) |
+| Copy text | First line is the part and units, one line per callout, notes last |
+| Markup | 8 collapsed rows, 9 frames with readable labels, facts, badge, notes, warnings, profile, one ⚠ |
+| Error | A bad result renders a readable alert, not a crash |
+| Empty | No callouts → "No callouts." and no Expand all |
+| Registry | GD&T gets the callout table; only `part-viewer-3d` (R6) is still missing; an unknown renderer or plugin shows the raw JSON |
+
 ## Writing a new test
 
 - **Browser test:** add a `test(...)` to the matching `e2e/r<N>-*.spec.ts`, or a
   new file for a new task. Shared helpers (`stepFile()`, `pasteFile()`,
   `trackErrors()`) are in `e2e/helpers.ts`.
-- **Unit test:** put `<name>.test.ts` next to the code it tests in `src/`.
+- **Unit test:** put `<name>.test.ts` next to the code it tests in `src/`. For a
+  component, use `<name>.test.tsx` and `renderToStaticMarkup` (see
+  `src/renderers/CalloutTable.test.tsx`); clicks belong in a browser test.
 - Find elements by what a user sees (`getByRole('button', { name: 'Send' })`)
   where possible, rather than by CSS class.

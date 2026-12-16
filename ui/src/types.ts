@@ -57,4 +57,13 @@ export interface Message {
   text: string
   attachments: Attachment[]
   createdAt: number
+  /** A plugin result drawn under the text by the plugin's renderer (R4). */
+  result?: PluginResult
+}
+
+export interface PluginResult {
+  pluginId: string
+  data: unknown
+  /** True for the labelled sample shown before the engine is connected. */
+  sample?: boolean
 }
