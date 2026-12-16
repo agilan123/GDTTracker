@@ -7,15 +7,19 @@ import { MessageList } from './components/MessageList'
 import { SidebarPanel } from './components/SidebarPanel'
 import { PLUGINS, PLUGIN_ERRORS } from './plugins/discover'
 import { loadDisabled, loadOverrides, loadShowAdvanced, saveDisabled, saveOverrides, saveShowAdvanced } from './plugins/persist'
-import { acceptedExtensions, enabledPlugins, validateFile } from './plugins/registry'
+import { acceptedExtensions, enabledPlugins, extensionOf, validateFile } from './plugins/registry'
+import { placeholderReply } from './placeholder'
+import { rendererFor } from './renderers'
+import { SAMPLE_RESULTS } from './renderers/samples'
+import { isMacUserAgent, shortcutFor } from './shortcuts'
 import { changedPaths } from './settings/values'
 import type { JsonObject } from './settings/values'
-import type { Attachment, Message } from './types'
+import type { Attachment, Message, PluginResult } from './types'
 
 let seq = 0
 const uid = (prefix: string) => `${prefix}${Date.now().toString(36)}${(seq++).toString(36)}`
 
-const IS_MAC = /Mac|iPhone|iPad/.test(navigator.userAgent)
+const IS_MAC = isMacUserAgent(navigator.userAgent)
 const MOD = IS_MAC ? '⌘' : 'Ctrl+'
 /** How long the R1 placeholder "thinks" before replying. R5 replaces this. */
 const PLACEHOLDER_DELAY_MS = 900
@@ -89,18 +93,26 @@ export default function App() {
     setPending([])
     setThinking(true)
 
+    // Until R5 calls the engine, a STEP file gets a clearly labelled sample
+    // result, so the callout table (R4) can be seen in place.
+    const sampleFor = enabledPlugins(plugins, enabled).find(
+      (p) => SAMPLE_RESULTS[p.id] && rendererFor(p) && sent.some((a) => p.accepts.includes(extensionOf(a.name))),
+    )
+    const result: PluginResult | undefined = sampleFor
+      ? { pluginId: sampleFor.id, data: SAMPLE_RESULTS[sampleFor.id], sample: true }
+      : undefined
+
     // R1 placeholder reply. R5 replaces this with the chat model and plugin tools.
     replyTimer.current = window.setTimeout(() => {
-      const fileNote = sent.length ? `Got ${sent.length === 1 ? sent[0].name : `${sent.length} files`}. ` : ''
-      const settingsNote = changeCount ? `${changeCount === 1 ? '1 setting' : `${changeCount} settings`} changed from the defaults. ` : ''
       setMessages((prev) => [
         ...prev,
         {
           id: uid('m'),
           role: 'assistant',
-          text: `${fileNote}${settingsNote}The assistant isn't connected yet. Plugin results will appear here once the engine and chat are wired up.`,
+          text: placeholderReply(sent.map((a) => a.name), changeCount, !!result),
           attachments: [],
           createdAt: Date.now(),
+          result,
         },
       ])
       setThinking(false)
@@ -158,14 +170,14 @@ export default function App() {
   // Keyboard shortcuts: ⌘K new chat, ⌘/ sidebar, Esc stop or clear the composer.
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      const mod = IS_MAC ? e.metaKey : e.ctrlKey
-      if (mod && e.key.toLowerCase() === 'k') {
+      const action = shortcutFor(e, IS_MAC)
+      if (action === 'new-chat') {
         e.preventDefault()
         newChat()
-      } else if (mod && e.key === '/') {
+      } else if (action === 'toggle-sidebar') {
         e.preventDefault()
         setSidebarOpen((o) => !o)
-      } else if (e.key === 'Escape') {
+      } else if (action === 'escape') {
         if (thinking) stop()
         else if (document.activeElement === inputRef.current) {
           setText('')
@@ -248,7 +260,7 @@ export default function App() {
               onSuggest={suggest}
             />
           ) : (
-            <MessageList messages={messages} thinking={thinking} />
+            <MessageList messages={messages} thinking={thinking} plugins={plugins} />
           )}
         </div>
 

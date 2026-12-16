@@ -28,7 +28,8 @@ message box at the bottom that takes part files. Merged in #3.
   above them (file type, name, size).
 - Files waiting to be sent sit as chips in the message box. The × removes one.
 - The assistant's reply is a placeholder until R5 connects the chat model and
-  the engine.
+  the engine. When a STEP file was sent, the reply carries a sample GD&T result
+  marked **Sample** (see [R4: callout table](R4-callouts.md)).
 
 ## While the assistant is thinking
 
@@ -93,11 +94,13 @@ Shown under the message box. Windows and Linux use Ctrl instead of ⌘.
 
 | Part | File |
 |---|---|
-| App state, sending, shortcuts, drag-and-drop | `ui/src/App.tsx` |
+| App state, sending, drag-and-drop | `ui/src/App.tsx` |
+| Which key does what (⌘ on a Mac, Ctrl elsewhere) | `ui/src/shortcuts.ts` |
+| Placeholder reply text (until R5) | `ui/src/placeholder.ts` |
 | Sidebar | `ui/src/components/SidebarPanel.tsx` |
 | Message box and file chips | `ui/src/components/Composer.tsx`, `FileChip.tsx` |
 | Conversation and typing dots | `ui/src/components/MessageList.tsx` |
 | First screen | `ui/src/components/EmptyState.tsx` |
 | File checks | `validateFile()` in `ui/src/plugins/registry.ts` |
 | Styles (light and dark) | `ui/src/index.css` |
-| Tests | `ui/e2e/r1-shell.spec.ts` |
+| Tests | Unit: `ui/src/format.test.ts`, `shortcuts.test.ts`, `placeholder.test.ts`, `plugins/validate-file.test.ts`. Browser: `ui/e2e/r1-shell.spec.ts` |

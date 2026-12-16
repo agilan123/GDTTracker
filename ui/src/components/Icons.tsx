@@ -46,3 +46,12 @@ export const Sparkle = (p: P) => (
 export const Logo = (p: P) => (
   <svg {...base} {...p}><circle cx="12" cy="12" r="5.5" /><path d="M12 2.5v19M2.5 12h19" /></svg>
 )
+export const Chevron = (p: P) => (
+  <svg {...base} {...p}><path d="M9 6l6 6-6 6" /></svg>
+)
+export const Copy = (p: P) => (
+  <svg {...base} {...p}><rect x="8.5" y="8.5" width="11" height="11" rx="2.5" /><path d="M15.5 8.5V6.5a2 2 0 00-2-2h-7a2 2 0 00-2 2v7a2 2 0 002 2h2" /></svg>
+)
+export const Check = (p: P) => (
+  <svg {...base} strokeWidth={2.2} {...p}><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+)

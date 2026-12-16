@@ -1,0 +1,130 @@
+{
+  "$comment": "OWNER: Rahul (ui/). UI-side STAND-IN for Agilan's contracts/fixtures/result.ctc1.json (not written yet). Shape follows 'Engine result' in the README (gdt-result/0.1); C04 is copied from it. The other values are made up to exercise the renderer and are NOT checked against NIST's CTC 1 drawing. Delete this file once Agilan's fixture exists.",
+  "schema": "gdt-result/0.1",
+  "part": {
+    "name": "nist_ctc_01.stp",
+    "units": "mm",
+    "faces": 120,
+    "bbox": { "min": [0, 0, 0], "max": [800, 400, 50] }
+  },
+  "profile": {
+    "id": "asme-y14.5-2018_iso2768-mK",
+    "sha256": "draft",
+    "overrides": { "units": "mm", "inspection": { "cmm": true } }
+  },
+  "features": [
+    { "id": "F001", "kind": "plane", "faces": [1, 7], "area": 312000.0, "normal": [0, 0, -1], "centroid": [400, 200, 0] },
+    { "id": "F002", "kind": "plane", "faces": [2], "area": 40000.0, "normal": [0, -1, 0], "centroid": [400, 0, 25] },
+    { "id": "F003", "kind": "plane", "faces": [3], "area": 20000.0, "normal": [-1, 0, 0], "centroid": [0, 200, 25] },
+    { "id": "F004", "kind": "plane", "faces": [4], "area": 312000.0, "normal": [0, 0, 1], "centroid": [400, 200, 50] },
+    { "id": "F005", "kind": "hole", "faces": [22], "diameter": 25.0, "axis": { "point": [100, 50, 0], "dir": [0, 0, 1] } },
+    { "id": "F006", "kind": "hole", "faces": [23], "diameter": 25.0, "axis": { "point": [700, 50, 0], "dir": [0, 0, 1] } },
+    { "id": "F007", "kind": "hole", "faces": [24], "diameter": 25.0, "axis": { "point": [100, 350, 0], "dir": [0, 0, 1] } },
+    { "id": "F008", "kind": "hole", "faces": [25], "diameter": 25.0, "axis": { "point": [700, 350, 0], "dir": [0, 0, 1] } },
+    { "id": "F009", "kind": "tapped_hole", "faces": [30, 31, 32, 33, 34, 35], "diameter": 8.5, "axis": { "point": [250, 120, 50], "dir": [0, 0, -1] } },
+    { "id": "F010", "kind": "boss", "faces": [40], "diameter": 60.0, "axis": { "point": [400, 200, 50], "dir": [0, 0, 1] } },
+    { "id": "F011", "kind": "slot", "faces": [50, 51], "width": 12.0 },
+    { "id": "F012", "kind": "chamfer", "faces": [60] }
+  ],
+  "datums": [
+    { "label": "A", "feature": "F001" },
+    { "label": "B", "feature": "F002" },
+    { "label": "C", "feature": "F003" }
+  ],
+  "callouts": [
+    {
+      "id": "C01",
+      "rule": "datum_a_flatness",
+      "features": ["F001"],
+      "count": 1,
+      "size": null,
+      "frames": [{ "characteristic": "flatness", "zone": { "shape": "width", "value": 0.05 }, "modifier": null, "datums": [] }],
+      "text": "|⏥|0.05|",
+      "rationale": "Largest planar face, so it is datum A. Datum A gets flatness per profile.rules.datum_a_flatness."
+    },
+    {
+      "id": "C02",
+      "rule": "datum_b_control",
+      "features": ["F002"],
+      "count": 1,
+      "size": null,
+      "frames": [{ "characteristic": "perpendicularity", "zone": { "shape": "width", "value": 0.1 }, "modifier": null, "datums": ["A"] }],
+      "text": "|⟂|0.1|A|",
+      "rationale": "Longest side face perpendicular to A, so it is datum B. Controlled perpendicular to A."
+    },
+    {
+      "id": "C03",
+      "rule": "datum_c_control",
+      "features": ["F003"],
+      "count": 1,
+      "size": null,
+      "frames": [{ "characteristic": "perpendicularity", "zone": { "shape": "width", "value": 0.1 }, "modifier": null, "datums": ["A", "B"] }],
+      "text": "|⟂|0.1|A|B|",
+      "rationale": "Side face perpendicular to both A and B, so it is datum C. Controlled perpendicular to A and B."
+    },
+    {
+      "id": "C04",
+      "rule": "pattern_position",
+      "features": ["F005", "F006", "F007", "F008"],
+      "count": 4,
+      "size": { "nominal": 25.0, "plus": 0.2, "minus": 0.2, "symbol": "diameter" },
+      "frames": [
+        { "characteristic": "position", "zone": { "shape": "diameter", "value": 0.4 }, "modifier": "MMC", "datums": ["A", "B", "C"] }
+      ],
+      "text": "4× Ø25 ±0.2 |⌖|Ø0.4Ⓜ|A|B|C|",
+      "rationale": "Pattern of 4 holes perpendicular to A; position at MMC per profile.rules.pattern_position."
+    },
+    {
+      "id": "C05",
+      "rule": "tapped_hole_position",
+      "features": ["F009"],
+      "count": 6,
+      "size": { "nominal": 8.5, "plus": 0.1, "minus": 0, "symbol": "diameter" },
+      "frames": [
+        { "characteristic": "position", "zone": { "shape": "diameter", "value": 0.3 }, "modifier": "MMC", "projected": 12, "datums": ["A", "B", "C"] },
+        { "characteristic": "position", "zone": { "shape": "diameter", "value": 0.03 }, "modifier": "MMC", "datums": ["A"] }
+      ],
+      "text": "6× Ø8.5 +0.1/0 |⌖|Ø0.3ⓂⓅ12|A|B|C| |⌖|Ø0.03Ⓜ|A|",
+      "rationale": "Six tapped holes on the top face. Projected zone because a fastener sits in them (profile.rules.tapped_hole_position.projected). Composite frame: the lower frame refines the spacing within the pattern."
+    },
+    {
+      "id": "C06",
+      "rule": "opposite_face_parallelism",
+      "features": ["F004"],
+      "count": 1,
+      "size": { "nominal": 50.0, "plus": 0.1, "minus": 0.1, "symbol": "none" },
+      "frames": [{ "characteristic": "parallelism", "zone": { "shape": "width", "value": 0.08 }, "modifier": null, "datums": ["A"] }],
+      "text": "50 ±0.1 |∥|0.08|A|",
+      "rationale": "Top face is opposite datum A, so it gets a thickness and parallelism to A."
+    },
+    {
+      "id": "C07",
+      "rule": "boss_position",
+      "features": ["F010"],
+      "count": 1,
+      "size": { "nominal": 60.0, "plus": 0, "minus": 0.05, "symbol": "diameter" },
+      "frames": [{ "characteristic": "position", "zone": { "shape": "diameter", "value": 0.1 }, "modifier": "MMC", "datums": ["A", "B", "C"] }],
+      "text": "Ø60 0/−0.05 |⌖|Ø0.1Ⓜ|A|B|C|",
+      "rationale": "Boss located from the datum frame. MMC because it mates with a bore."
+    },
+    {
+      "id": "C08",
+      "rule": "slot_position",
+      "features": ["F011"],
+      "count": 1,
+      "size": { "nominal": 12.0, "plus": 0.05, "minus": 0, "symbol": "none" },
+      "frames": [{ "characteristic": "position", "zone": { "shape": "width", "value": 0.1 }, "modifier": "MMC", "datums": ["A", "B"] }],
+      "text": "12 +0.05/0 |⌖|0.1Ⓜ|A|B|",
+      "rationale": "Slot width at MMC, located to A and B."
+    }
+  ],
+  "notes": [
+    "UNLESS OTHERWISE SPECIFIED: ⌓ 1.6 ALL OVER |A|B|C|",
+    "Untoleranced dimensions per ISO 2768-mK."
+  ],
+  "warnings": [
+    { "callout": "C05", "message": "Composite tolerance 0.03 is tighter than 0.05, the profile's tight-tolerance warning level. Check that a CMM can hold it." },
+    "F012 (chamfer) has no rule; it is covered by the general profile note."
+  ],
+  "mesh": null
+}

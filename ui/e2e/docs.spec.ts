@@ -7,6 +7,8 @@ import { composerFileInput, stepFile, textFile } from './helpers'
 /**
  * Regenerates the screenshots in docs/ui/img/ used by docs/ui/*.md.
  * Run with `npm run docs:screenshots`. Not part of the normal test run.
+ * Runs one test at a time: the R2 shot adds plugin files, which reloads every
+ * open page, so a parallel run could catch other pages mid-reload.
  */
 const IMG = fileURLToPath(new URL('../../docs/ui/img/', import.meta.url))
 const PLUGINS = fileURLToPath(new URL('../plugins/', import.meta.url))
@@ -29,8 +31,12 @@ for (const scheme of ['light', 'dark'] as const) {
     await composerFileInput(page).setInputFiles(stepFile())
     await page.locator('.composer-input').fill('Generate GD&T for this part')
     await page.keyboard.press('Enter')
-    await expect(page.locator('.msg.assistant')).toHaveCount(1)
+    // Wait for the reply itself; the typing dots are also a .msg.assistant.
+    await expect(page.locator('.msg.assistant .bubble:not(.typing)')).toHaveCount(1)
+    await expect(page.locator('.bubble.typing')).toHaveCount(0)
     await composerFileInput(page).setInputFiles(stepFile('bracket_rev_c.step'))
+    await page.waitForTimeout(600) // let the smooth scroll to the reply finish
+    await page.locator('.scroll').evaluate((el) => el.scrollTo(0, 0))
     await shot(page, `r1-chat-${scheme}`)
   })
 }
@@ -124,4 +130,46 @@ test('R3 advanced settings, full list', async ({ page }) => {
   await page.getByText('Sent to the plugin').click()
   await page.waitForTimeout(400)
   await page.locator('.sidebar').screenshot({ path: `${IMG}r3-advanced.png`, animations: 'disabled' })
+})
+
+async function showSample(page: Page) {
+  await composerFileInput(page).setInputFiles(stepFile())
+  await page.locator('.composer-input').fill('Generate GD&T for this part')
+  await page.keyboard.press('Enter')
+  await expect(page.locator('.result-card')).toBeVisible()
+}
+
+test('R4 result in the chat', async ({ page }) => {
+  await page.goto('/')
+  await showSample(page)
+  await page.waitForTimeout(600)
+  await page.locator('.scroll').evaluate((el) => el.scrollTo(0, 0))
+  await shot(page, 'r4-in-chat')
+})
+
+for (const scheme of ['light', 'dark'] as const) {
+  test(`R4 callout table, one row open (${scheme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme })
+    await page.setViewportSize({ width: 1360, height: 1600 })
+    await page.goto('/')
+    await showSample(page)
+    await page.locator('tr.callout-row[data-callout="C05"] .row-toggle').click()
+    await page.waitForTimeout(500)
+    await page.locator('.result-card').screenshot({ path: `${IMG}r4-card-${scheme}.png`, animations: 'disabled' })
+  })
+}
+
+test('R4 frames close-up', async ({ page }) => {
+  await page.goto('/')
+  await showSample(page)
+  await page.waitForTimeout(500)
+  await page.locator('.callout-table').screenshot({ path: `${IMG}r4-frames.png`, animations: 'disabled' })
+})
+
+test('R4 narrow window', async ({ page }) => {
+  await page.setViewportSize({ width: 430, height: 900 })
+  await page.goto('/')
+  await showSample(page)
+  await page.locator('.result-card').scrollIntoViewIfNeeded()
+  await shot(page, 'r4-narrow')
 })
