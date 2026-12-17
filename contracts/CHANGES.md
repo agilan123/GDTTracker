@@ -3,6 +3,66 @@
 Newest first. Adding an optional field: note it here. Renaming or removing a
 field: propose it here and get all three owners to agree before merging.
 
+## profile.schema.json v0.1 (Carter, C2): new file, needs a look from Agilan and Rahul
+
+Created from `standards/RULES.md`. Settings are grouped the way the form shows
+them, so **names differ from the README draft and from the two proposals below.
+This entry wins where they disagree:**
+
+| Earlier name | Now |
+|---|---|
+| `rules.<name>.enabled` | `general.rules.<name>` |
+| `rules.datum_a_flatness`, `datum_b_control`, `datum_c_control` (values) | `datums.controls.*` |
+| `rules.tapped_hole_position.*`, `rules.clearance_hole_position.*` | `holes.position` (default for both), `holes.tapped.*`, `holes.clearance.*` |
+| `rules.hole_position.zone_shape` | `holes.zone_shape` |
+| `rules.shaft_position`, `bore_position`, `slot_position`, `journal_runout`, ... (values) | `dimensions.features.*` |
+| `rules.fits.*`, `tables.*` | `dimensions.fits.*`, `dimensions.tables.*` |
+| `datums.part_mode.prefer`, `datums.allow_common_axis`, `datums.candidates.*` | `datums.selection.*` |
+| `assembly.parent`, `assembly.contact_tolerance`, `assembly.manual_mates` | `datums.assembly.mounts_to`, `.contact_tolerance`, `.manual_mates` |
+| `thresholds.*`, `warnings.*` | `general.small_features.*`, `general.warnings.*` |
+
+New: `datums.setup` (`automatic` / `identify` / `manual`), `datums.manual`
+(includes MMB/LMB references), `holes.tapped.selected` (holes the user marked as
+tapped, with the thread), `holes.orientation`, press and running fits.
+
+**Agilan:** some checks need geometry, so the schema can't make them: a modifier
+(MMC/LMC, MMB/LMB) only on a feature of size; hole orientation tighter than
+position; a blank tapped or clearance value falls back to `holes.position`. A
+rule that is on but has no value must be an error, never an invented number.
+Tolerances outside `general.warnings` are flagged, not refused.
+
+**Rahul:** tested with your R4 form, unchanged: point `settings_schema` in
+`ui/plugins/gdt.json` at `contracts/profile.schema.json`. Your stand-in's field
+names change, so the R3 browser tests need new paths. Requests:
+
+- `units` is fixed by the profile, so it is no longer a setting in the form.
+- `x-unit: "in/mm"` means "the profile's units"; please show the real one.
+- Show `datums.user_selected` only for `identify` and `manual`, and
+  `datums.manual` only for `manual`. (`datums.manual` is advanced until then.)
+- Schema defaults are the inch values. Once profiles load, use the profile's.
+- `holes.tapped.selected` is raw JSON until there is a hole picker.
+
+## Proposal: units confirmed every run, inch and mm profiles (Carter, C2): needs Agilan and Rahul to agree
+
+Comes from `standards/RULES.md` section 1.1. The unit system is settled first,
+and every later choice (profile, tables, fit standard, defaults, warnings,
+number style) follows from it. Both inch and mm are supported. This replaces
+the "default `units` becomes `inch`" row of the C1 proposal below.
+
+| Contract | Change | Breaking? |
+|---|---|---|
+| engine | The loader reports the unit the STEP file declares, and a size check of whether that unit is plausible | No |
+| engine API | A new step or endpoint returns the detected units before analysis; `POST /v1/analyze` takes a required `units` (`inch` / `mm`), the user's confirmed choice | Yes: new required field |
+| result | `units: { "value": "inch", "source": "file" \| "size_check" \| "user", "file_declared": "mm", "conflict": true }` | No |
+| UI | After upload, always show the detected units for the user to confirm or change; list only profiles whose `units` match | No |
+| profile | `units` is required and fixed by the profile; every value in it is in those units, and values are never converted between systems. A user override may not change `units` | Yes |
+| profile | Two profiles in C3: `asme-y14.5-2018_us-titleblock-inch` (US title block, ANSI B4.1 fits) and `asme-y14.5-2018_iso2768-m_mm` (ISO 2768-m, ISO 286 fits) | Yes: replaces the single draft profile |
+| profile | `rules.fits.standard` (`ANSI_B4.1` / `ISO_286`), `tables.linear_class`, `tables.angular`; new rules `shaft_position`, `bore_position`, `journal_runout`, `slot_position`, `mating_plane_profile` | No |
+
+**Agilan:** detecting the file's units and the size check; the `units` field
+in the API. **Rahul:** the units confirmation step and the filtered profile list.
+
+
 ## Proposal: optional assembly file, inch defaults (Carter, C1): needs Agilan and Rahul to agree
 
 Comes from the rule catalogue in `standards/RULES.md`. Datums and callouts
@@ -18,7 +78,7 @@ contract yet. C2 writes the agreed parts into `profile.schema.json`.
 | profile | Add `rules.tapped_hole_position` (RFS, projected zone) and `rules.clearance_hole_position` (MMC); `rules.pattern_position` becomes the grouping rule only | Yes: changes the meaning of `pattern_position` |
 | profile | Rename `rules.datum_b_perpendicular` to `rules.datum_b_control` and add `rules.datum_c_control` (B and C may be planes or holes) | Yes |
 | profile | `datums.primary/secondary/tertiary.strategy` lists replaced by the mode logic + `datums.part_mode.prefer` | Yes |
-| profile | Default `units` becomes `inch`; the first profile becomes a US title-block profile instead of ISO 2768-mK, so its `id` changes (e.g. `asme-y14.5-2018_us-titleblock-inch`). Any fixture using the old id must follow. | Yes |
+| profile | *(Superseded by the C2 proposal above: inch and mm profiles.)* Default `units` becomes `inch`; the first profile becomes a US title-block profile instead of ISO 2768-mK, so its `id` changes (e.g. `asme-y14.5-2018_us-titleblock-inch`). Any fixture using the old id must follow. | Yes |
 | result | Optional `mode` (`part` / `assembly`), `features[].role`, `features[].mates_with`, `callouts[].importance`, `assembly.instances` | No |
 
 **Agilan:** engine input, the new rules, the result fields. **Rahul:** the second
