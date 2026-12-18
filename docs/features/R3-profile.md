@@ -4,7 +4,7 @@
 |---|---|
 | **Owner** | Rahul |
 | **Branch** | `feature/R3-profile` (stacked on `feature/R4`) |
-| **PR** | Not opened yet |
+| **PR** | [#9](https://github.com/agilan123/GDTTracker/pull/9) |
 | **Status** | Ready for review |
 | **Contracts touched** | None changed. `contracts/CHANGES.md`: R3 note updated, plus an optional `x-visible-when` proposal for Carter. `contracts/README.md`: `profile.schema.json` marked as added |
 
