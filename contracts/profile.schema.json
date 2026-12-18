@@ -374,6 +374,7 @@
                 "^F\\d{3,}$": {
                   "type": "object",
                   "additionalProperties": false,
+                  "required": ["thread"],
                   "properties": {
                     "thread": { "type": "string", "minLength": 1 },
                     "projected_height": { "type": "number", "exclusiveMinimum": 0 }
@@ -453,7 +454,7 @@
             "slot_position": { "title": "Slot position", "type": "boolean", "default": true },
             "journal_runout": { "title": "Journal runout", "type": "boolean", "default": true },
             "mating_plane_profile": { "title": "Mating plane profile", "type": "boolean", "default": true },
-            "opposite_face_parallel": { "title": "Opposite face parallelism", "type": "boolean", "default": true },
+            "opposite_face_parallelism": { "title": "Opposite face parallelism", "type": "boolean", "default": true },
             "general_profile_note": { "title": "General profile note", "type": "boolean", "default": true }
           }
         },
@@ -540,7 +541,7 @@
         { "const": "parallelism", "title": "Parallelism" },
         { "const": "angularity", "title": "Angularity" },
         { "const": "position", "title": "Position" },
-        { "const": "profile_surface", "title": "Profile of a surface" },
+        { "const": "profile_of_a_surface", "title": "Profile of a surface" },
         { "const": "circular_runout", "title": "Circular runout" },
         { "const": "total_runout", "title": "Total runout" }
       ]
@@ -558,7 +559,7 @@
       "properties": { "characteristic": { "type": "string" }, "material_condition": { "type": "string" } },
       "if": {
         "type": "object",
-        "properties": { "characteristic": { "enum": ["flatness", "cylindricity", "profile_surface", "circular_runout", "total_runout"] } },
+        "properties": { "characteristic": { "enum": ["flatness", "cylindricity", "profile_of_a_surface", "circular_runout", "total_runout"] } },
         "required": ["characteristic"]
       },
       "then": { "type": "object", "properties": { "material_condition": { "const": "RFS" } } }

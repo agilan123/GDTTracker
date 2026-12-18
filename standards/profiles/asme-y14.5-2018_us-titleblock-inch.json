@@ -1,0 +1,112 @@
+{
+  "$comment": "OWNER: Carter (standards/). Base values for this standard; every length is in inches. Rules and reasons: standards/RULES.md. Shop and user overrides are applied on top of this file.",
+  "schema": "gdt-profile/0.1",
+  "id": "asme-y14.5-2018_us-titleblock-inch",
+  "label": "ASME Y14.5-2018, US title block, inch",
+  "standard": {
+    "family": "ASME",
+    "document": "Y14.5",
+    "edition": "2018"
+  },
+  "units": "inch",
+  "size_principle": "envelope",
+  "inspection": {
+    "cmm": true
+  },
+  "datums": {
+    "setup": "automatic",
+    "controls": {
+      "a_flatness": 0.002,
+      "b_tolerance": 0.003,
+      "b_material_condition": "RFS",
+      "c_tolerance": 0.005,
+      "c_material_condition": "RFS"
+    },
+    "selection": {
+      "prefer": "planes",
+      "allow_common_axis": true,
+      "cylinder_min_length_ratio": 0.3,
+      "weight_exposure": 0.5,
+      "weight_spread": 0.3,
+      "weight_partners": 0.2
+    },
+    "assembly": {
+      "contact_tolerance": 0.002
+    }
+  },
+  "dimensions": {
+    "explicit_tolerances": true,
+    "decimal_places": 3,
+    "fits": {
+      "standard": "ANSI_B4.1",
+      "locating": "LC2",
+      "press": "FN2",
+      "running": "RC4"
+    },
+    "features": {
+      "shaft": {
+        "value": 0.005,
+        "material_condition": "by_fit"
+      },
+      "bore": {
+        "value": 0.002,
+        "material_condition": "RFS"
+      },
+      "slot": {
+        "value": 0.01,
+        "material_condition": "MMC"
+      },
+      "journal_runout": 0.002,
+      "mating_plane_profile": 0.005,
+      "opposite_face_parallelism": 0.003
+    },
+    "tables": {
+      "title_block": {
+        "one_place": 0.02,
+        "two_place": 0.01,
+        "three_place": 0.005,
+        "angle": 0.5
+      }
+    }
+  },
+  "holes": {
+    "position": 0.01,
+    "tapped": {
+      "projected": true
+    },
+    "clearance": {
+      "material_condition": "MMC"
+    },
+    "orientation": {
+      "enabled": false
+    },
+    "zone_shape": "diameter"
+  },
+  "general": {
+    "profile_tolerance": 0.02,
+    "rules": {
+      "datum_a_flatness": true,
+      "datum_b_control": true,
+      "datum_c_control": true,
+      "tapped_hole_position": true,
+      "clearance_hole_position": true,
+      "shaft_position": true,
+      "bore_position": true,
+      "slot_position": true,
+      "journal_runout": true,
+      "mating_plane_profile": true,
+      "opposite_face_parallelism": true,
+      "general_profile_note": true
+    },
+    "small_features": {
+      "min_area_fraction": 0.01,
+      "min_slot_area_fraction": 0.002
+    },
+    "warnings": {
+      "tight_tolerance": 0.001,
+      "loose_tolerance": 0.1,
+      "tight_angle": 0.1,
+      "loose_angle": 5
+    }
+  }
+}

@@ -60,7 +60,7 @@ system has its own round values. Only the part's geometry is converted.
 | | Inch | Millimetre |
 |---|---|---|
 | Linear tolerances | US title block (section 5.0) | ISO 2768-m (section 5.0) |
-| Fits | ANSI B4.1 (RC, LC, LN, FN) | ISO 286 (e.g. `H7/g6`) |
+| Fits | ANSI B4.1 (RC, LC, LN, FN) | ISO 286 (e.g. `H7/h6`) |
 | Hole position defaults | `Ø.010` | `Ø0.25` |
 | Tight-tolerance warning | ±.001" | ±0.025 mm |
 | Number style (ASME Y14.5) | No leading zero; trailing zeros show precision: `.250` | Leading zero; no trailing zeros: `0.25` |
@@ -244,13 +244,13 @@ The engine never invents a number. Every value is in the profile:
   `dimensions.fits.locating` [key], `.press` and `.running` [advanced]. The profile names its fit standard in
   `dimensions.fits.standard` [advanced]: **ANSI B4.1** in the inch profile (RC
   running fits, LC locational clearance, LN locational interference, FN force
-  fits, e.g. `LC2`) and **ISO 286** in the mm profile (e.g. `H7/g6`). Other
+  fits, e.g. `LC2`) and **ISO 286** in the mm profile (e.g. `H7/h6`). Other
   standards can be added later without changing the schema's shape.
 - **Linear dimensions:** the US title block in the inch profile, ISO 2768-m in
   the mm profile (section 5.0).
 - **Form and orientation** (flatness, perpendicularity, parallelism) and the
-  general profile note: one default value each, in the profile's units. The
-  values are set in task C3.
+  general profile note: one default value each, in the profile's units
+  (section 5.2).
 
 ### 5.0 Linear tolerances: US title block (inch) and ISO 2768-m (mm)
 
@@ -319,6 +319,36 @@ Zero tolerance at MMC or LMC, and values from a standard's own table (ISO
 2768-m goes down to ±0°05'), are not flagged. Only zero at RFS and negative
 values are refused. The engine never loosens a value on its own.
 
+### 5.2 v0.1 values
+
+The two profiles in `standards/profiles/`. The mm values are round metric
+numbers close to the inch ones, not conversions. Datum tolerances loosen from A
+to C, because each datum is measured from the ones before it.
+
+| Setting | Inch | Millimetre |
+|---|---|---|
+| Flatness of A (`datums.controls.a_flatness`) | .002 | 0.05 |
+| B to A (`b_tolerance`), RFS | .003 | 0.08 |
+| C to A and B (`c_tolerance`), RFS | .005 | 0.12 |
+| Fastener hole position (`holes.position`) | Ø.010 | Ø0.25 |
+| Shaft, pin and boss position | Ø.005, modifier by fit | Ø0.12, modifier by fit |
+| Bearing and press-fit bore position | Ø.002 RFS | Ø0.05 RFS |
+| Slot, tab and keyway position | .010 MMC | 0.25 MMC |
+| Journal total runout | .002 | 0.05 |
+| Mating plane profile | .005 | 0.12 |
+| Opposite face parallelism | .003 | 0.08 |
+| General profile, all over | .020 (the ±.010 of a 2-place dimension) | 0.5 |
+| Locating fit | LC2 | H7/h6 |
+| Press fit | FN2 | H7/s6 |
+| Running fit | RC4 | H8/f7 |
+| Decimal places | 3 | 2 |
+| Contact distance (assembly) | .002 | 0.05 |
+| Datum ranking weights: exposure, spread, right-angle faces | 0.5, 0.3, 0.2 | same |
+| Tapped hole projected height without an assembly | blank: no Ⓟ, with a warning | same |
+
+H7/h6 is the closest ISO match for LC2. H7/g6, used as an example earlier, is a
+sliding fit and a little looser.
+
 ---
 
 ## 6. Callouts by feature role
@@ -386,7 +416,7 @@ gets its own shop value (section 5).
 Each of these settings holds a tolerance value and, where the table shows a
 choice, a modifier. All are [advanced] except the general profile tolerance.
 Every rule also has an on/off switch under `general.rules` [advanced]. The
-values are set in C3.
+values are in section 5.2.
 
 **2018 edition:** concentricity and symmetry were removed. The engine must
 never output them. It uses position or runout instead.
@@ -420,3 +450,5 @@ by accident:
 | Tapped holes | From the assembly, or marked by the user. Never guessed from drill size. Decided in C2. |
 | Tolerance limits | Warn, don't block, at or beyond .001 to .100 inch, 0.025 to 2.5 mm, 0.1° to 5°. Decided in C2. |
 | Zero tolerance at MMC | Allowed. Decided in C2. |
+| v0.1 values | As in section 5.2, for both profiles. Decided in C3. |
+| Tapped hole marking | Must give the thread size. Decided in C3. |

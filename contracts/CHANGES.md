@@ -3,6 +3,41 @@
 Newest first. Adding an optional field: note it here. Renaming or removing a
 field: propose it here and get all three owners to agree before merging.
 
+## Profiles v0.1 and three schema fixes (Carter, C3): needs a look from Agilan and Rahul
+
+Two profiles added in `standards/profiles/`, replacing the README's single
+`asme-y14.5-2018_iso2768-mK.json`:
+
+- `asme-y14.5-2018_us-titleblock-inch.json`
+- `asme-y14.5-2018_iso2768-m_mm.json`
+
+Both validate against `contracts/profile.schema.json`. Values and reasons:
+`standards/RULES.md` section 5.2.
+
+Fixes to `profile.schema.json` from Rahul's review of #8:
+
+| Change | Breaking? |
+|---|---|
+| `general.rules.opposite_face_parallel` renamed `opposite_face_parallelism`, to match `dimensions.features.opposite_face_parallelism` | Yes, but nothing uses it yet |
+| `profile_surface` renamed `profile_of_a_surface` in `datums.manual.*.characteristic` | Yes, but nothing uses it yet |
+| `holes.tapped.selected.<id>.thread` is now required: a tapped-hole callout can't be written without it | Yes, but nothing uses it yet |
+
+**Proposal, characteristic names for everyone:** use these in the profile, in
+the engine's `callouts[].frames[].characteristic` and in the UI: `straightness`,
+`flatness`, `circularity`, `cylindricity`, `profile_of_a_line`,
+`profile_of_a_surface`, `angularity`, `perpendicularity`, `parallelism`,
+`position`, `circular_runout`, `total_runout`. Never `concentricity` or
+`symmetry` (removed in ASME Y14.5-2018). **Agilan:** please use these in
+`result.schema.json`. **Rahul:** the R4 table accepts them already; the extra
+spellings and the two removed symbols can go.
+
+**For whoever writes profiles:** write `"material_condition"` next to any zero
+tolerance. Validators don't fill in the default MMC before checking.
+
+**Agilan:** the engine's `GET /v1/profiles` should list `standards/profiles/`.
+`holes.orientation.value` is blank in both profiles because orientation is off;
+if a user turns it on without a value, report an error.
+
 ## profile.schema.json v0.1 (Carter, C2): new file, needs a look from Agilan and Rahul
 
 Created from `standards/RULES.md`. Settings are grouped the way the form shows
