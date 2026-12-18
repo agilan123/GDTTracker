@@ -1,0 +1,567 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "OWNER: Carter (standards/). What a standard profile may contain. Rules and reasons: standards/RULES.md. The UI builds its settings form from this file. Every length is in the profile's own units (x-unit 'in/mm' means 'the unit named in units'). Defaults here are the INCH values, so the form has something to show; a profile's own values always win. A setting with no default is either blank on purpose (see its description) or waiting for task C3.",
+  "title": "GD&T profile",
+  "type": "object",
+  "x-level": "advanced",
+  "required": ["schema", "id", "label", "units"],
+  "additionalProperties": false,
+  "properties": {
+    "$comment": { "type": "string", "readOnly": true },
+    "schema": { "const": "gdt-profile/0.1", "readOnly": true },
+    "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]*$", "readOnly": true, "default": "asme-y14.5-2018_us-titleblock-inch" },
+    "label": { "type": "string", "readOnly": true, "default": "ASME Y14.5-2018, US title block, inch" },
+    "standard": {
+      "type": "object",
+      "readOnly": true,
+      "additionalProperties": false,
+      "properties": {
+        "family": { "type": "string" },
+        "document": { "type": "string" },
+        "edition": { "type": "string" }
+      },
+      "default": { "family": "ASME", "document": "Y14.5", "edition": "2018" }
+    },
+    "units": {
+      "description": "Fixed by the profile. The user confirms the part's units on every run, which decides which profiles are offered. Not an override.",
+      "enum": ["inch", "mm"],
+      "readOnly": true,
+      "default": "inch"
+    },
+    "size_principle": {
+      "description": "Envelope: size limits also control form (ASME Rule #1). Fixed for the ASME profiles; becomes a choice when an ISO profile is added (C5).",
+      "const": "envelope",
+      "readOnly": true
+    },
+
+    "inspection": {
+      "title": "Inspection",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "cmm": {
+          "title": "Coordinate measuring machine (CMM)",
+          "description": "On: the part is inspected on a CMM. Off: on an inspection table, which rules out faces with bosses as datums and favours three faces at right angles.",
+          "type": "boolean",
+          "default": true,
+          "x-level": "key"
+        }
+      }
+    },
+
+    "datums": {
+      "title": "Datums",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "setup": {
+          "title": "Datum setup",
+          "description": "Automatic: the program picks and tolerances A, B and C. Identify: you pick them, the program tolerances them. Manual: you pick and tolerance them. The rest of the part is always toleranced by the program.",
+          "oneOf": [
+            { "const": "automatic", "title": "Automatic" },
+            { "const": "identify", "title": "I'll identify them" },
+            { "const": "manual", "title": "Fully manual" }
+          ],
+          "default": "automatic",
+          "x-level": "key"
+        },
+        "user_selected": {
+          "title": "Your datums",
+          "description": "Feature ids, e.g. F003. Used by the 'identify' and 'manual' setups, ignored by 'automatic'.",
+          "type": ["object", "null"],
+          "default": null,
+          "x-level": "key",
+          "additionalProperties": false,
+          "properties": {
+            "A": { "$ref": "#/$defs/feature_id", "title": "Datum A" },
+            "B": { "$ref": "#/$defs/feature_id", "title": "Datum B" },
+            "C": { "$ref": "#/$defs/feature_id", "title": "Datum C" }
+          }
+        },
+        "manual": {
+          "title": "Manual datum callouts",
+          "description": "Used only when the datum setup is 'manual'.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "A": {
+              "title": "Callout on A",
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "characteristic": {
+                  "title": "Control",
+                  "oneOf": [
+                    { "const": "flatness", "title": "Flatness" },
+                    { "const": "straightness", "title": "Straightness" },
+                    { "const": "cylindricity", "title": "Cylindricity" }
+                  ]
+                },
+                "value": { "$ref": "#/$defs/tolerance_or_zero", "title": "Tolerance" },
+                "material_condition": { "$ref": "#/$defs/material_condition" },
+                "size_tolerance": { "$ref": "#/$defs/size_tolerance" }
+              },
+              "allOf": [
+                { "$ref": "#/$defs/zero_needs_mmc_or_lmc" },
+                { "$ref": "#/$defs/modifier_needs_axis_control" }
+              ]
+            },
+            "B": {
+              "title": "Callout on B",
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "characteristic": { "$ref": "#/$defs/related_characteristic" },
+                "value": { "$ref": "#/$defs/tolerance_or_zero", "title": "Tolerance" },
+                "material_condition": { "$ref": "#/$defs/material_condition" },
+                "size_tolerance": { "$ref": "#/$defs/size_tolerance" },
+                "reference_a": { "$ref": "#/$defs/datum_reference", "title": "Reference to A" }
+              },
+              "allOf": [
+                { "$ref": "#/$defs/zero_needs_mmc_or_lmc" },
+                { "$ref": "#/$defs/modifier_needs_axis_control" }
+              ]
+            },
+            "C": {
+              "title": "Callout on C",
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "characteristic": { "$ref": "#/$defs/related_characteristic" },
+                "value": { "$ref": "#/$defs/tolerance_or_zero", "title": "Tolerance" },
+                "material_condition": { "$ref": "#/$defs/material_condition" },
+                "size_tolerance": { "$ref": "#/$defs/size_tolerance" },
+                "reference_a": { "$ref": "#/$defs/datum_reference", "title": "Reference to A" },
+                "reference_b": { "$ref": "#/$defs/datum_reference", "title": "Reference to B" }
+              },
+              "allOf": [
+                { "$ref": "#/$defs/zero_needs_mmc_or_lmc" },
+                { "$ref": "#/$defs/modifier_needs_axis_control" }
+              ]
+            }
+          }
+        },
+        "controls": {
+          "title": "Program's datum callouts",
+          "description": "Used by the 'automatic' and 'identify' setups. Flat B and C get perpendicularity. A hole as B gets perpendicularity of its axis to A; a hole as C gets position to A and B.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "a_flatness": { "$ref": "#/$defs/tolerance", "title": "Flatness of A" },
+            "b_tolerance": { "$ref": "#/$defs/tolerance", "title": "B to A" },
+            "b_material_condition": { "$ref": "#/$defs/material_condition", "title": "B modifier", "description": "Only used when B is a hole, shaft or other feature of size." },
+            "c_tolerance": { "$ref": "#/$defs/tolerance", "title": "C to A and B" },
+            "c_material_condition": { "$ref": "#/$defs/material_condition", "title": "C modifier", "description": "Only used when C is a hole, shaft or other feature of size." }
+          }
+        },
+        "selection": {
+          "title": "Automatic selection",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "prefer": {
+              "title": "Prefer for B and C",
+              "description": "Without an assembly: three flat faces, or a pair of locating holes when the part has one.",
+              "oneOf": [
+                { "const": "planes", "title": "Planes" },
+                { "const": "holes", "title": "Holes" }
+              ],
+              "default": "planes"
+            },
+            "allow_common_axis": {
+              "title": "Allow common axis (A-B)",
+              "description": "A turned part located on two journals uses their common axis as the datum.",
+              "type": "boolean",
+              "default": true
+            },
+            "cylinder_min_length_ratio": {
+              "title": "Minimum length ÷ diameter",
+              "description": "A hole or boss must be at least this long, relative to its diameter, to be a datum.",
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10,
+              "default": 0.3
+            },
+            "weight_exposure": { "$ref": "#/$defs/weight", "title": "Weight: exposure" },
+            "weight_spread": { "$ref": "#/$defs/weight", "title": "Weight: size and spread" },
+            "weight_partners": { "$ref": "#/$defs/weight", "title": "Weight: faces at right angles" }
+          }
+        },
+        "assembly": {
+          "title": "Assembly",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "mounts_to": {
+              "title": "Mounts to",
+              "description": "The part this one mounts to. Only used with an assembly file. Blank: the neighbour with the largest contact area.",
+              "type": "string",
+              "x-level": "key"
+            },
+            "contact_tolerance": {
+              "title": "Contact distance",
+              "description": "Parts within this distance count as touching.",
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "default": 0.002,
+              "x-unit": "in/mm"
+            },
+            "manual_mates": {
+              "title": "Corrected mates",
+              "description": "Corrections to what the program detected, keyed by feature id, e.g. {\"F003\": \"mounting\"}. Always wins over detection.",
+              "type": "object",
+              "additionalProperties": false,
+              "patternProperties": {
+                "^F\\d{3,}$": { "enum": ["mounting", "locating", "clocking", "fit", "clearance_hole", "contact", "none"] }
+              }
+            }
+          }
+        }
+      }
+    },
+
+    "dimensions": {
+      "title": "Dimensions and features",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "explicit_tolerances": {
+          "title": "Tolerance on every dimension",
+          "description": "Every size shows its own ± instead of relying on the general note. Turning this off does not remove position or other geometric callouts.",
+          "type": "boolean",
+          "default": true,
+          "x-level": "key"
+        },
+        "decimal_places": {
+          "title": "Decimal places",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4,
+          "default": 3,
+          "x-level": "key"
+        },
+        "fits": {
+          "title": "Fits",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "locating": { "$ref": "#/$defs/fit_class", "title": "Locating fit", "x-level": "key" },
+            "press": { "$ref": "#/$defs/fit_class", "title": "Press fit" },
+            "running": { "$ref": "#/$defs/fit_class", "title": "Running fit" },
+            "standard": {
+              "title": "Fit standard",
+              "oneOf": [
+                { "const": "ANSI_B4.1", "title": "ANSI B4.1" },
+                { "const": "ISO_286", "title": "ISO 286" }
+              ],
+              "default": "ANSI_B4.1"
+            }
+          }
+        },
+        "features": {
+          "title": "Feature tolerances",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "shaft": {
+              "title": "Shafts, pins and bosses",
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "value": { "$ref": "#/$defs/tolerance_or_zero", "title": "Position (Ø)" },
+                "material_condition": {
+                  "title": "Modifier",
+                  "description": "By fit: MMC for clearance fits, RFS for press and location fits.",
+                  "oneOf": [
+                    { "const": "by_fit", "title": "By fit" },
+                    { "const": "MMC", "title": "MMC" },
+                    { "const": "LMC", "title": "LMC" },
+                    { "const": "RFS", "title": "RFS" }
+                  ],
+                  "default": "by_fit"
+                }
+              },
+              "allOf": [{ "$ref": "#/$defs/zero_needs_mmc_or_lmc" }]
+            },
+            "bore": {
+              "title": "Bearing and press-fit bores",
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "value": { "$ref": "#/$defs/tolerance_or_zero", "title": "Position (Ø)" },
+                "material_condition": { "$ref": "#/$defs/material_condition" }
+              },
+              "allOf": [{ "$ref": "#/$defs/zero_needs_mmc_or_lmc" }]
+            },
+            "slot": {
+              "title": "Slots, tabs and keyways",
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "value": { "$ref": "#/$defs/tolerance_or_zero", "title": "Position" },
+                "material_condition": { "$ref": "#/$defs/material_condition", "default": "MMC" }
+              },
+              "allOf": [{ "$ref": "#/$defs/zero_needs_mmc_or_lmc" }]
+            },
+            "journal_runout": { "$ref": "#/$defs/tolerance", "title": "Journals: total runout" },
+            "mating_plane_profile": { "$ref": "#/$defs/tolerance", "title": "Mating planes: profile" },
+            "opposite_face_parallelism": { "$ref": "#/$defs/tolerance", "title": "Opposite faces: parallelism" }
+          }
+        },
+        "tables": {
+          "title": "General size tolerances",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "title_block": {
+              "title": "Title block (inch)",
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "one_place": { "$ref": "#/$defs/tolerance", "title": ".X (±)", "default": 0.02 },
+                "two_place": { "$ref": "#/$defs/tolerance", "title": ".XX (±)", "default": 0.01 },
+                "three_place": { "$ref": "#/$defs/tolerance", "title": ".XXX (±)", "default": 0.005 },
+                "angle": { "$ref": "#/$defs/angle", "title": "Angles (±)", "default": 0.5 }
+              }
+            },
+            "linear_class": {
+              "title": "ISO 2768 class (mm)",
+              "oneOf": [
+                { "const": "f", "title": "f (fine)" },
+                { "const": "m", "title": "m (medium)" },
+                { "const": "c", "title": "c (coarse)" },
+                { "const": "v", "title": "v (very coarse)" }
+              ]
+            },
+            "linear": {
+              "title": "Linear table (mm)",
+              "description": "ISO 2768-1 pairs: [upper bound of nominal size, ± tolerance]. mm profile only.",
+              "$ref": "#/$defs/table"
+            },
+            "angular": {
+              "title": "Angular table (mm)",
+              "description": "ISO 2768-1 pairs: [upper bound of the shorter side, ± degrees]. mm profile only.",
+              "$ref": "#/$defs/table"
+            }
+          }
+        }
+      }
+    },
+
+    "holes": {
+      "title": "Holes",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "position": {
+          "$ref": "#/$defs/tolerance",
+          "title": "Default hole tolerance (Ø position)",
+          "description": "Position tolerance for every fastener hole, unless a separate value is set for tapped or clearance holes. Hole size follows the general size tolerances.",
+          "default": 0.01,
+          "x-level": "key"
+        },
+        "tapped": {
+          "title": "Tapped holes",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "selected": {
+              "title": "Which holes are tapped",
+              "description": "Holes the user marked as tapped, keyed by feature id, e.g. {\"F012\": {\"thread\": \"1/4-20 UNC-2B\"}}. Without an assembly, any hole not listed is treated as a clearance hole.",
+              "type": "object",
+              "additionalProperties": false,
+              "patternProperties": {
+                "^F\\d{3,}$": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "thread": { "type": "string", "minLength": 1 },
+                    "projected_height": { "type": "number", "exclusiveMinimum": 0 }
+                  }
+                }
+              }
+            },
+            "value": { "$ref": "#/$defs/tolerance", "title": "Position (Ø)", "description": "Blank: use the default hole tolerance. Always RFS." },
+            "projected": {
+              "title": "Projected zone Ⓟ",
+              "description": "Moves the tolerance zone out of the part, over the height where the screw passes through the mating part.",
+              "type": "boolean",
+              "default": true
+            },
+            "projected_height": {
+              "title": "Projected height",
+              "description": "Used when there is no assembly to measure the mating part. Blank: Ⓟ is left off, with a warning.",
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "x-unit": "in/mm"
+            }
+          }
+        },
+        "clearance": {
+          "title": "Clearance holes",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "value": { "$ref": "#/$defs/tolerance_or_zero", "title": "Position (Ø)", "description": "Blank: use the default hole tolerance. Zero is allowed at MMC or LMC." },
+            "material_condition": { "$ref": "#/$defs/material_condition", "default": "MMC" }
+          },
+          "allOf": [{ "$ref": "#/$defs/zero_needs_mmc_or_lmc" }]
+        },
+        "orientation": {
+          "title": "Orientation",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": { "title": "Add perpendicularity", "description": "Off by default: position already limits tilt.", "type": "boolean", "default": false },
+            "value": { "$ref": "#/$defs/tolerance", "title": "Perpendicularity (Ø)", "description": "Must be tighter than the hole's position tolerance." }
+          }
+        },
+        "zone_shape": {
+          "title": "Position zone shape",
+          "oneOf": [
+            { "const": "diameter", "title": "Round (Ø)" },
+            { "const": "rectangular", "title": "Rectangular" }
+          ],
+          "default": "diameter"
+        }
+      }
+    },
+
+    "general": {
+      "title": "Everything else",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profile_tolerance": {
+          "$ref": "#/$defs/tolerance",
+          "title": "General profile tolerance",
+          "description": "The ALL OVER profile note that covers every surface without its own callout.",
+          "x-level": "key"
+        },
+        "rules": {
+          "title": "Rules on/off",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "datum_a_flatness": { "title": "Flatness on A", "type": "boolean", "default": true },
+            "datum_b_control": { "title": "Callout on B", "type": "boolean", "default": true },
+            "datum_c_control": { "title": "Callout on C", "type": "boolean", "default": true },
+            "tapped_hole_position": { "title": "Tapped hole position", "type": "boolean", "default": true },
+            "clearance_hole_position": { "title": "Clearance hole position", "type": "boolean", "default": true },
+            "shaft_position": { "title": "Shaft position", "type": "boolean", "default": true },
+            "bore_position": { "title": "Bore position", "type": "boolean", "default": true },
+            "slot_position": { "title": "Slot position", "type": "boolean", "default": true },
+            "journal_runout": { "title": "Journal runout", "type": "boolean", "default": true },
+            "mating_plane_profile": { "title": "Mating plane profile", "type": "boolean", "default": true },
+            "opposite_face_parallel": { "title": "Opposite face parallelism", "type": "boolean", "default": true },
+            "general_profile_note": { "title": "General profile note", "type": "boolean", "default": true }
+          }
+        },
+        "small_features": {
+          "title": "Ignore small features",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "min_area_fraction": { "$ref": "#/$defs/fraction", "title": "Smallest feature", "description": "Features smaller than this fraction of datum A's area are ignored.", "default": 0.01 },
+            "min_slot_area_fraction": { "$ref": "#/$defs/fraction", "title": "Smallest slot", "description": "Filters out engraved lettering, which looks like many tiny slots.", "default": 0.002 }
+          }
+        },
+        "warnings": {
+          "title": "Warnings",
+          "description": "A tolerance at or beyond these limits is allowed but flagged. Zero at MMC or LMC, and values from a standard's own table, are not flagged.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "tight_tolerance": { "$ref": "#/$defs/tolerance", "title": "Tight at or below", "default": 0.001 },
+            "loose_tolerance": { "$ref": "#/$defs/tolerance", "title": "Loose at or above", "default": 0.1 },
+            "tight_angle": { "$ref": "#/$defs/angle", "title": "Tight angle at or below", "default": 0.1 },
+            "loose_angle": { "$ref": "#/$defs/angle", "title": "Loose angle at or above", "default": 5 }
+          }
+        }
+      }
+    }
+  },
+
+  "$defs": {
+    "feature_id": { "type": "string", "pattern": "^F\\d{3,}$" },
+    "tolerance": { "type": "number", "exclusiveMinimum": 0, "x-unit": "in/mm" },
+    "tolerance_or_zero": { "type": "number", "minimum": 0, "x-unit": "in/mm" },
+    "size_tolerance": {
+      "title": "Size (±)",
+      "description": "Holes, shafts and other features of size only. Blank: use the general size tolerances.",
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "x-unit": "in/mm"
+    },
+    "angle": { "type": "number", "exclusiveMinimum": 0, "maximum": 90, "x-unit": "°" },
+    "fraction": { "type": "number", "minimum": 0, "maximum": 1 },
+    "weight": { "type": "number", "minimum": 0, "maximum": 1 },
+    "table": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "prefixItems": [
+          { "type": "number", "exclusiveMinimum": 0 },
+          { "type": "number", "exclusiveMinimum": 0 }
+        ],
+        "minItems": 2,
+        "items": false
+      }
+    },
+    "fit_class": {
+      "description": "ANSI B4.1 class such as LC2, or ISO 286 such as H7/g6, matching the profile's fit standard.",
+      "type": "string",
+      "pattern": "^((RC|LC|LT|LN|FN)\\d{1,2}|[A-Z]{1,2}\\d{1,2}/[a-z]{1,2}\\d{1,2})$"
+    },
+    "material_condition": {
+      "title": "Modifier",
+      "description": "MMC (maximum material), LMC (least material) or RFS (no modifier).",
+      "oneOf": [
+        { "const": "MMC", "title": "MMC" },
+        { "const": "LMC", "title": "LMC" },
+        { "const": "RFS", "title": "RFS" }
+      ],
+      "default": "RFS"
+    },
+    "datum_reference": {
+      "description": "MMB and LMB only work when the referenced datum is a hole, shaft or other feature of size.",
+      "oneOf": [
+        { "const": "RMB", "title": "RMB" },
+        { "const": "MMB", "title": "MMB" },
+        { "const": "LMB", "title": "LMB" },
+        { "const": "none", "title": "Not used" }
+      ],
+      "default": "RMB"
+    },
+    "related_characteristic": {
+      "title": "Control",
+      "oneOf": [
+        { "const": "perpendicularity", "title": "Perpendicularity" },
+        { "const": "parallelism", "title": "Parallelism" },
+        { "const": "angularity", "title": "Angularity" },
+        { "const": "position", "title": "Position" },
+        { "const": "profile_surface", "title": "Profile of a surface" },
+        { "const": "circular_runout", "title": "Circular runout" },
+        { "const": "total_runout", "title": "Total runout" }
+      ]
+    },
+    "zero_needs_mmc_or_lmc": {
+      "$comment": "A zero tolerance is only makeable when the bonus from MMC or LMC supplies the room.",
+      "type": "object",
+      "properties": { "value": { "type": "number" }, "material_condition": { "type": "string" } },
+      "if": { "type": "object", "properties": { "material_condition": { "enum": ["MMC", "LMC"] } }, "required": ["material_condition"] },
+      "else": { "type": "object", "properties": { "value": { "type": "number", "exclusiveMinimum": 0 } } }
+    },
+    "modifier_needs_axis_control": {
+      "$comment": "MMC/LMC can't go on flatness, cylindricity, profile or runout here. Whether the feature itself has a size is checked by the engine, which knows the geometry.",
+      "type": "object",
+      "properties": { "characteristic": { "type": "string" }, "material_condition": { "type": "string" } },
+      "if": {
+        "type": "object",
+        "properties": { "characteristic": { "enum": ["flatness", "cylindricity", "profile_surface", "circular_runout", "total_runout"] } },
+        "required": ["characteristic"]
+      },
+      "then": { "type": "object", "properties": { "material_condition": { "const": "RFS" } } }
+    }
+  }
+}
