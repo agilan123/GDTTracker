@@ -35,11 +35,41 @@ values of its own.
 Both modes end with the same callout rules (section 6) and the same general
 profile note for everything left over.
 
+### 1.1 Units come first
+
+Before anything else, the run's unit system is settled, and **every later
+choice follows from it**: which profile applies, which tolerance tables and fit
+standard, the default values, the shop-capability warnings and how numbers are
+written.
+
+1. **Detect.** The engine reads the length unit the STEP file declares, then
+   checks it against the part's size (CTC 1 is 800 × 450 × 150: plausible in
+   mm, but 20 m long if read as inches). It reports the unit, where it came
+   from (`file` or `size_check`) and whether the two disagree.
+2. **Confirm, every run.** The UI always shows the result, e.g. "Units: inches
+   (from file). Change?", and the user confirms or changes it with one click.
+   A disagreement between the file label and the size check is shown as a
+   warning. The user's answer is final.
+3. **Select.** Only profiles written for the confirmed units are offered.
+
+Each profile is written for **one** unit system: it declares `units`, and every
+value in it is in those units. Tolerance values are **never converted** between
+systems (0.010" would become 0.254 mm, which no metric shop writes); each
+system has its own round values. Only the part's geometry is converted.
+
+| | Inch | Millimetre |
+|---|---|---|
+| Linear tolerances | US title block (section 5.0) | ISO 2768-m (section 5.0) |
+| Fits | ANSI B4.1 (RC, LC, LN, FN) | ISO 286 (e.g. `H7/g6`) |
+| Hole position defaults | `Ø.010` | `Ø0.25` |
+| Tight-tolerance warning | ±.001" | ±0.025 mm |
+| Number style (ASME Y14.5) | No leading zero; trailing zeros show precision: `.250` | Leading zero; no trailing zeros: `0.25` |
+
 **Manual correction:** the assembly file can't always be read cleanly (missing
 parts, fasteners modelled as simple cylinders, odd naming). The user can tell
 the chat agent what it got wrong, for example "face F003 bolts to the frame" or
 "F012 and F013 are dowel holes", and the agent turns that into overrides
-(`assembly.manual_mates`, `datums.user_selected`). Manual input always wins
+(`datums.assembly.manual_mates`, `datums.user_selected`). Manual input always wins
 over detection.
 
 ---
@@ -50,9 +80,30 @@ over detection.
 |---|---|---|---|
 | `inspection.cmm` | A checkbox in the UI: **"Coordinate measuring machine (CMM)"**. Checked: the part is inspected on a CMM. Unchecked: on an inspection table (surface plate), which decides whether faces with bosses can be datums (section 3.1) and favours three faces at right angles. | key | `true` (checked) |
 | `dimensions.explicit_tolerances` | Every dimension carries its own tolerance on the callout (e.g. `1.250 ±.005`), instead of relying on the title block. | key | `true` |
-| `dimensions.decimal_places` | Decimal places for dimensions written with their own tolerance. | key | `3` (`.XXX`, `±.005`) |
-| `units` | `inch` or `mm`: the units callouts are written in. If the STEP file is in other units, the engine converts. | key | `inch` (first customers are in the US) |
-| `datums.user_selected` | Force datums, e.g. `{"A": "F003", "B": "F010", "C": "F011"}`. | key | none |
+| `dimensions.decimal_places` | Decimal places for dimensions written with their own tolerance. | key | inch: `3` (`.XXX`, `±.005`); mm: `2` (`0.25`) |
+| `units` | `inch` or `mm`, fixed by the profile. The run's units are confirmed by the user every time (section 1.1) and choose which profile applies; they are not a setting to override inside a profile. | (chosen at upload) | from the file, confirmed by the user |
+| `datums.setup` | Who picks and tolerances the datums: `automatic`, `identify` or `manual` (section 2.1). | key | `automatic` |
+| `datums.user_selected` | The user's datums, e.g. `{"A": "F003", "B": "F010", "C": "F011"}`. Used by `identify` and `manual`. | key | none |
+
+### 2.1 Datum setup
+
+| Setup | Who picks A, B, C | Who tolerances them |
+|---|---|---|
+| **Automatic** | The program | The program |
+| **Identify** | The user | The program |
+| **Fully manual** | The user | The user, with dropdowns for control, tolerance, modifier (MMC, LMC, RFS) and datum references |
+
+Fully manual covers **only A, B and C**. The program always tolerances the rest
+of the part; this is not a drawing editor.
+
+**MMB and LMB** (maximum / least material boundary) are the Ⓜ and Ⓛ written
+after a *datum letter*, e.g. `|⟂|.010|AⓂ|` on a plane B when A is a hole. They
+let the part shift as the datum feature departs from that boundary, which suits
+fixed-pin gauges and is rarely used on a CMM. They are offered only in fully
+manual, and only when the referenced datum is a feature of size. The program
+itself always references datums without them (RMB).
+
+Settings: `datums.manual.A`, `.B`, `.C` [advanced].
 
 ---
 
@@ -76,10 +127,10 @@ Candidates are then **ranked** by how good a datum they make:
 2. **Size and spread:** area, and how far the face extends in both directions (a long thin strip is a poor datum).
 3. **Orthogonal partners:** whether planes at right angles to it exist, so it can build a full frame with them.
 
-Ranking weights: `datums.candidates.ranking` [advanced].
+Ranking weights: `datums.selection.weight_*` [advanced].
 
 **Cylinders.** A full 360° hole or boss is a candidate if it is long enough to
-hold an axis steady: `datums.candidates.cylinder.min_length_ratio`
+hold an axis steady: `datums.selection.cylinder_min_length_ratio`
 [advanced], length ÷ diameter, default `0.3`.
 
 **Not candidates in v0.1:** freeform, conical and spherical surfaces, threads.
@@ -94,7 +145,7 @@ Datum targets (points or small areas, used on castings) are a known gap.
   - On a CMM (default): the same three-plane frame by default. Use holes instead if the
     part has a clear locating pair (two equal holes perpendicular to A along the
     part's long side, which matched NIST's choice on CTC 1).
-    Setting: `datums.part_mode.prefer` [advanced], `planes` or `holes`, default `planes`.
+    Setting: `datums.selection.prefer` [advanced], `planes` or `holes`, default `planes`.
 
 The result carries a warning that the datums were chosen without assembly
 context.
@@ -111,8 +162,8 @@ context.
    names often differ between files. If no match is found, warn and fall back to
    part mode.
 2. **Find the neighbours** of each instance: every other part whose geometry
-   touches or comes within `assembly.contact_tolerance` [advanced], default
-   `0.05 mm`.
+   touches or comes within `datums.assembly.contact_tolerance` [advanced], default
+   `.002` inch / `0.05` mm.
 3. **A feature that mates in any instance counts as mating.** If instances
    disagree (one bolts down on face F003, another on F007), report both and warn.
 
@@ -144,7 +195,7 @@ most explicit control relative to the right datums:
 6. Other contact surfaces (stops, shoulders)
 7. Non-mating features
 
-`assembly.parent` [key]: the part ours mounts to, if the engine can't tell
+`datums.assembly.mounts_to` [key]: the part ours mounts to, if the engine can't tell
 (default: the neighbour with the largest contact area).
 
 ### 4.4 Choosing A, B, C in assembly mode
@@ -157,7 +208,7 @@ feature that is**:
   in the order they constrain it. They may be planes (the part pushes against
   a shoulder and a stop), holes (dowels), or one of each.
 - A turned part located on two bearing journals uses their common axis **A-B**
-  instead. Setting: `datums.allow_common_axis` [advanced], default `true`.
+  instead. Setting: `datums.selection.allow_common_axis` [advanced], default `true`.
 - If `inspection.cmm = false` and the functional datums can't be
   fixtured on a table, warn. Don't silently swap datums: the functional
   choice stands, and the user decides.
@@ -166,11 +217,11 @@ feature that is**:
 
 | Datum feature | Callout | Setting |
 |---|---|---|
-| **A, plane** | Flatness, no datum reference. | `rules.datum_a_flatness` [key on/off] |
-| **B, plane** | Perpendicularity to A. | `rules.datum_b_control` |
-| **B, hole or boss** | Size + perpendicularity of its axis to A. | `rules.datum_b_control.material_condition` [key] |
-| **C, plane** | Perpendicularity to A and B (or profile). | `rules.datum_c_control` |
-| **C, hole** | Size + position to A and B. | `rules.datum_c_control.material_condition` [key] |
+| **A, plane** | Flatness, no datum reference. | `datums.controls.a_flatness` |
+| **B, plane** | Perpendicularity to A. | `datums.controls.b_tolerance` |
+| **B, hole or boss** | Size + perpendicularity of its axis to A. | + `datums.controls.b_material_condition`, default RFS |
+| **C, plane** | Perpendicularity to A and B. | `datums.controls.c_tolerance` |
+| **C, hole** | Size + position to A and B. | + `datums.controls.c_material_condition`, default RFS |
 
 ---
 
@@ -178,23 +229,32 @@ feature that is**:
 
 The engine never invents a number. Every value is in the profile:
 
-- **Hole and fastener tolerances:** `rules.tapped_hole_position.value` and
-  `rules.clearance_hole_position.value` [key]. These are shop standards, not
-  derived by formula. v0.1 defaults, in inches: tapped hole `Ø0.010` RFS,
-  clearance hole `Ø0.010` at MMC. Expected to change once we have shop data.
+- **Hole and fastener tolerances:** one default position tolerance,
+  `holes.position` [key], covers every fastener hole. `holes.tapped.value` and
+  `holes.clearance.value` [advanced] replace it for one hole type. These are
+  shop standards, not derived by formula. v0.1 defaults: tapped hole RFS and clearance hole at MMC,
+  both `Ø.010` in the inch profile and `Ø0.25` in the mm profile. Expected to
+  change once we have shop data.
 - **Hole position zones are diametral** (a cylinder of diameter `t` around the
   true position), written `Ø t`. The alternative, a rectangular zone with
   separate ± limits in two directions, is not used by default.
-  Setting: `rules.hole_position.zone_shape` [advanced], `diameter` (default)
+  Setting: `holes.zone_shape` [advanced], `diameter` (default)
   or `rectangular`.
-- **Fit sizes** (shaft in hole): ISO 286 fit classes from the profile, e.g.
-  `rules.fits.locating` [key].
-- **Linear dimensions:** a US title block (below), not ISO 2768 (metric).
+- **Fit sizes** (shaft in hole): fit classes from the profile, e.g.
+  `dimensions.fits.locating` [key], `.press` and `.running` [advanced]. The profile names its fit standard in
+  `dimensions.fits.standard` [advanced]: **ANSI B4.1** in the inch profile (RC
+  running fits, LC locational clearance, LN locational interference, FN force
+  fits, e.g. `LC2`) and **ISO 286** in the mm profile (e.g. `H7/g6`). Other
+  standards can be added later without changing the schema's shape.
+- **Linear dimensions:** the US title block in the inch profile, ISO 2768-m in
+  the mm profile (section 5.0).
 - **Form and orientation** (flatness, perpendicularity, parallelism) and the
-  general profile note: one default value each in the profile, in inches. The
+  general profile note: one default value each, in the profile's units. The
   values are set in task C3.
 
-### 5.0 US title-block tolerances
+### 5.0 Linear tolerances: US title block (inch) and ISO 2768-m (mm)
+
+**Inch profile: US title block.**
 
 Most US shops still print a default tolerance block on the drawing, where the
 tolerance of a dimension follows the number of decimal places it is written
@@ -207,29 +267,57 @@ with:
 | `.XXX` | ±.005 |
 | Angles | ±0.5° |
 
-Setting: `tables.title_block` [advanced]. These are common values from
-industry practice, accepted as v0.1 defaults.
+Setting: `dimensions.tables.title_block` [advanced], inch profile only. These are common
+values from industry practice, accepted as v0.1 defaults.
+
+**Millimetre profile: ISO 2768-m.** Metric shops expect the general tolerances
+of ISO 2768-1, class m (medium), where the tolerance follows the size of the
+dimension rather than its decimal places:
+
+| Nominal size (mm) | 0.5–3 | over 3–6 | over 6–30 | over 30–120 | over 120–400 | over 400–1000 | over 1000–2000 | over 2000–4000 |
+|---|---|---|---|---|---|---|---|---|
+| Tolerance (mm) | ±0.1 | ±0.1 | ±0.2 | ±0.3 | ±0.5 | ±0.8 | ±1.2 | ±2 |
+
+Setting: `dimensions.tables.linear` [advanced], mm profile only, as
+`[upper bound of nominal size, tolerance]` pairs. The class (`f`, `m`, `c`,
+`v`) is a separate setting, `dimensions.tables.linear_class` [advanced], default `m`.
+Angles follow ISO 2768-m by the length of the shorter side: up to 10 mm ±1°,
+10–50 mm ±0°30′, 50–120 mm ±0°20′, 120–400 mm ±0°10′, over 400 mm ±0°5′
+(`dimensions.tables.angular` [advanced]).
+
+As in the inch profile, every dimension still carries its own tolerance by
+default, and the ISO 2768-m note is printed as the fallback.
 
 In practice each dimension still carries its own tolerance, so the engine
 writes **every dimension with an explicit tolerance** by default
 (`dimensions.explicit_tolerances = true`). The title block is still printed as
 a general note, as a fallback for anything without its own tolerance.
 
-### 5.1 What a machine shop can hold (inches)
+### 5.1 What a machine shop can hold
 
 Typical shop capability, used to warn when a tolerance from the profile or the
-user is hard to make:
+user is hard to make. The mm column uses round metric values close to the inch
+ones, not exact conversions:
 
-| Tolerance | Difficulty |
-|---|---|
-| ±0.005" (position zone Ø0.010") and looser | Easily achievable in a normal machine shop |
-| ±0.005" down to ±0.001" | Progressively harder, costlier |
-| ±0.001" (zone Ø0.002") | Tight |
-| ±0.0001" | Borderline unachievable: needs temperature control and stress relief in fixturing |
+| Inch | Millimetre | Difficulty |
+|---|---|---|
+| ±.005" (position zone Ø.010") and looser | ±0.1 mm and looser | Easily achievable in a normal machine shop |
+| ±.005" down to ±.001" | ±0.1 down to ±0.025 mm | Progressively harder, costlier |
+| ±.001" (zone Ø.002") | ±0.025 mm | Tight |
+| ±.0001" | ±0.0025 mm | Borderline unachievable: needs temperature control and stress relief in fixturing |
 
-Setting: `warnings.tight_tolerance` [advanced], default `0.001` inch. Any
-tolerance at or below it produces a warning in the result. The engine never
-loosens a value on its own.
+Setting: `general.warnings` [advanced]. Tolerances at or beyond these limits are
+allowed but produce a warning in the result:
+
+| | Inch | Millimetre |
+|---|---|---|
+| Tight, at or below | `.001` | `0.025` |
+| Loose, at or above | `.100` | `2.5` |
+| Angles | 0.1° and 5° | 0.1° and 5° |
+
+Zero tolerance at MMC or LMC, and values from a standard's own table (ISO
+2768-m goes down to ±0°05'), are not flagged. Only zero at RFS and negative
+values are refused. The engine never loosens a value on its own.
 
 ---
 
@@ -255,9 +343,28 @@ tolerance zone up out of the part, over the height `h` where the screw passes
 through the mating part, so the tilt is controlled where it matters.
 
 - In assembly mode, `h` = thickness of the mating part at that hole.
-- In part mode there is no mating part: use `rules.tapped_hole_position.projected_height`
+- In part mode there is no mating part: use `holes.tapped.projected_height`
   if the profile sets one. Otherwise leave Ⓟ off and warn.
-- Setting: `rules.tapped_hole_position.projected` [key], default `true`.
+- Setting: `holes.tapped.projected` [advanced], default `true`.
+
+**Which holes are tapped?** A CAD file often shows a tapped hole as a plain
+cylinder, and its size doesn't settle it: Ø.201 is both the tap drill for
+1/4-20 and a free-fit clearance hole for a #10 screw. So the engine doesn't
+guess from size:
+
+- **Assembly mode:** read it from the screw that threads into the hole.
+- **Part mode, or to correct the engine:** the user marks the tapped holes and
+  gives the thread (`holes.tapped.selected` [advanced]). Any hole not marked is
+  treated as a clearance hole, and the result says so in a warning.
+
+**Zero position tolerance at MMC** (`|⌖|Ø.000Ⓜ|A|B|C|`) is allowed on clearance
+holes. All the tolerance then comes from the hole's size: a Ø.250 ±.005 hole
+always clears a .245 boundary. It is refused at RFS, where nothing
+supplies the tolerance.
+
+**Orientation** (`holes.orientation` [advanced], off by default) adds a
+perpendicularity callout. It must be tighter than the position tolerance, which
+already limits tilt.
 
 Patterns of identical holes with the same role are called out once: `4× Ø9 ±0.1 |⌖|Ø0.25Ⓜ|A|B|C|`.
 Tolerances are **not** split between mating parts by formula. Each hole type
@@ -265,16 +372,21 @@ gets its own shop value (section 5).
 
 ### 6.2 Other features
 
-| Feature role | Callout | Modifier |
-|---|---|---|
-| **Shaft, pin or boss fitting into another part** | `Ø size` + `|⌖|Ø t Ⓜ|A|B|` (add C if clocking matters) | MMC for clearance fits, RFS for press and location fits |
-| **Bearing or press-fit bore** | `Ø size` (fit class) + `|⌖|Ø t|A|B|` | RFS |
-| **Rotating shaft journals** | `Ø size` + total runout `|⌰| t |A-B|` | none |
-| **Keyway, key slot** | Width + `|⌖| t Ⓜ|A|B|` on the slot's centre plane | MMC |
-| **Slot or tab** | Width + `|⌖| t Ⓜ|A|B|C|` on its centre plane | MMC |
-| **Mating plane, not a datum** (stop, shoulder) | Profile of a surface `|⌓| t |A|B|C|` | none |
-| **Face opposite A** (thickness) | Size only, plus `|∥| t |A|` if it mates | none |
-| **Non-mating features** | Nothing individual. Covered by the general note: `UNLESS OTHERWISE SPECIFIED: ⌓ t ALL OVER |A|B|C|`. | |
+| Feature role | Callout | Modifier | Setting |
+|---|---|---|---|
+| **Shaft, pin or boss fitting into another part** | `Ø size` + `|⌖|Ø t Ⓜ|A|B|` (add C if clocking matters) | MMC for clearance fits, RFS for press and location fits | `dimensions.features.shaft` |
+| **Bearing or press-fit bore** | `Ø size` (fit class) + `|⌖|Ø t|A|B|` | RFS | `dimensions.features.bore` |
+| **Rotating shaft journals** | `Ø size` + total runout `|⌰| t |A-B|` | none | `dimensions.features.journal_runout` |
+| **Keyway, key slot** | Width + `|⌖| t Ⓜ|A|B|` on the slot's centre plane | MMC | `dimensions.features.slot` |
+| **Slot or tab** | Width + `|⌖| t Ⓜ|A|B|C|` on its centre plane | MMC | `dimensions.features.slot` |
+| **Mating plane, not a datum** (stop, shoulder) | Profile of a surface `|⌓| t |A|B|C|` | none | `dimensions.features.mating_plane_profile` |
+| **Face opposite A** (thickness) | Size only, plus `|∥| t |A|` if it mates | none | `dimensions.features.opposite_face_parallelism` |
+| **Non-mating features** | Nothing individual. Covered by the general note: `UNLESS OTHERWISE SPECIFIED: ⌓ t ALL OVER |A|B|C|`. | | `general.profile_tolerance` [key] |
+
+Each of these settings holds a tolerance value and, where the table shows a
+choice, a modifier. All are [advanced] except the general profile tolerance.
+Every rule also has an on/off switch under `general.rules` [advanced]. The
+values are set in C3.
 
 **2018 edition:** concentricity and symmetry were removed. The engine must
 never output them. It uses position or runout instead.
@@ -294,7 +406,17 @@ by accident:
 | Fastener holes | Tapped: position RFS. Clearance: size + position at MMC. No equal split between parts. |
 | Projected zones | On by default for tapped holes. |
 | Inspection | CMM assumed; a checkbox in the UI, checked by default. |
-| Units | Inch by default (first customers are in the US). |
+| Units | Both inch and mm. Detected from the file and a size check, then confirmed by the user every run (section 1.1). The confirmed units pick the profile, and every later choice follows from them. Replaces the earlier "inch by default". Decided in C2. |
+| Metric linear tolerances | ISO 2768-m for now. Decided in C2. |
+| Profiles in C3 | Two: inch (US title block, ANSI B4.1) and mm (ISO 2768-m, ISO 286), both ASME Y14.5-2018. Decided in C2. |
 | Hole position values | Ø0.010 for both tapped and clearance holes in v0.1; will change later. Diametral zones by default. |
 | Linear tolerances | US title block (`.X ±.020`, `.XX ±.010`, `.XXX ±.005`, angles ±0.5°), with every dimension carrying its own tolerance. Default 3 decimal places (Carter would usually use 2; 3 is fine for now). |
 | Gear teeth | Out of scope for v0.1. Test on simple parts such as NIST CTC 1. |
+| Other feature roles | One profile rule per role in section 6.2 (shaft, bore, journal runout, slot, mating plane), each with its own switch and value. Decided in C2. |
+| Fit classes | ANSI B4.1 (inch) for v0.1. Longer term the tool shouldn't be tied to one fit standard: the profile names its standard, so ISO 286 and others can be added. Decided in C2. |
+| Settings layout | Five sections: Inspection, Datums, Dimensions and features, Holes, Everything else. 11 settings on the main screen, the rest under advanced. Decided in C2. |
+| Datum setup | Automatic, identify only, or fully manual. Manual covers A, B and C only. MMB/LMB only in manual. Decided in C2. |
+| Datum holes | RFS by default on B and C: easier to inspect on a CMM. Decided in C2. |
+| Tapped holes | From the assembly, or marked by the user. Never guessed from drill size. Decided in C2. |
+| Tolerance limits | Warn, don't block, at or beyond .001 to .100 inch, 0.025 to 2.5 mm, 0.1° to 5°. Decided in C2. |
+| Zero tolerance at MMC | Allowed. Decided in C2. |
