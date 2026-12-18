@@ -452,3 +452,4 @@ by accident:
 | Zero tolerance at MMC | Allowed. Decided in C2. |
 | v0.1 values | As in section 5.2, for both profiles. Decided in C3. |
 | Tapped hole marking | Must give the thread size. Decided in C3. |
+| CTC 1 answer key | Tested twice: profile defaults (B and C planes), and `prefer = holes` with NIST's B and C. Values are never compared with NIST's. Features NIST controls individually may be covered by the general profile note. Decided in C4. |

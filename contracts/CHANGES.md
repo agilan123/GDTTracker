@@ -3,6 +3,19 @@
 Newest first. Adding an optional field: note it here. Renaming or removing a
 field: propose it here and get all three owners to agree before merging.
 
+## Fixture: CTC 1 answer key (Carter, C4), for Agilan
+
+New: `contracts/fixtures/ctc1.expected.md`, the test A6 checks against. No
+contract changes. It names features by the face numbers `gdt_engine.load.faces()`
+gives them (A2's feature ids don't exist yet).
+
+**Agilan:**
+- Run 2 needs a tie-break that picks the **front** Ø35 pair, with **B on the
+  left**. When several hole pairs qualify, `datums.selection.prefer = holes`
+  needs one.
+- The answer key expects warnings when datums are chosen without an assembly
+  and when no holes are marked as tapped.
+
 ## Profiles v0.1 and three schema fixes (Carter, C3): needs a look from Agilan and Rahul
 
 Two profiles added in `standards/profiles/`, replacing the README's single
