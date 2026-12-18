@@ -3,6 +3,19 @@
 Newest first. Adding an optional field: note it here. Renaming or removing a
 field: propose it here and get all three owners to agree before merging.
 
+## Note: GD&T settings now use profile.schema.json (Rahul, R3), no contract change
+
+`ui/plugins/gdt.json` points `settings_schema` at `contracts/profile.schema.json`
+(C2). The UI-side stand-in (`ui/plugins/schemas/gdt-profile.draft.schema.json`)
+used while C2 was written is deleted. The form reads `title`, `description`,
+`default`, `x-level` (key | advanced, inherited from groups) and `x-unit`
+(`"in/mm"` shows the profile's unit); see `docs/ui/R3-settings.md`.
+
+**Proposal for Carter (optional, not needed yet):** a `"x-visible-when"` keyword,
+e.g. `{ "datums.setup": ["identify", "manual"] }` on `datums.user_selected`, so
+the form can hide settings that don't apply to the chosen datum setup, as you
+asked in C2. Ignored by validators and the engine.
+
 ## profile.schema.json v0.1 (Carter, C2): new file, needs a look from Agilan and Rahul
 
 Created from `standards/RULES.md`. Settings are grouped the way the form shows
@@ -100,16 +113,6 @@ Proposed optional additions to the result (the UI handles both with or without t
 - **`callouts[].frames[].projected`**: a number, the projected tolerance zone
   height (drawn Ⓟ12), for tapped holes. It matches the `projected` setting in
   Carter's rule catalogue.
-
-## Note: GD&T settings use a UI-side stand-in until C2 (Rahul, R3), no contract change
-
-`ui/plugins/gdt.json` points `settings_schema` at
-`ui/plugins/schemas/gdt-profile.draft.schema.json`, a stand-in copied from
-Carter's `standards/RULES.md` (PR #5) so the settings form (R3) could be built
-and tested. It isn't a contract. **Carter:** when `contracts/profile.schema.json`
-exists, the manifest goes back to that path and the stand-in is deleted. The
-form reads `title`, `description`, `default`, `x-level` (key | advanced,
-inherited from groups) and an optional `x-unit`; see `docs/ui/R3-settings.md`.
 
 ## plugin.schema.json v0.1 (Rahul, R2): new file, needs a look from Agilan and Carter
 

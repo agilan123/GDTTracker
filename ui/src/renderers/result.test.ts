@@ -141,3 +141,10 @@ describe('R4 table contents', () => {
     expect(lines.at(-1)).toBe('Untoleranced dimensions per ISO 2768-mK.')
   })
 })
+
+describe('R4 names from Carter’s profile schema', () => {
+  it('profile_surface and profile_line get their symbols', () => {
+    expect(symbolFor('profile_surface')).toBe('⌓')
+    expect(symbolFor('profile_line')).toBe('⌒')
+  })
+})

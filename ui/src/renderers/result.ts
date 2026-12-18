@@ -90,8 +90,11 @@ export const SYMBOLS: Record<string, string> = {
   flatness: '⏥',
   circularity: '○',
   cylindricity: '⌭',
+  // Carter's profile schema says profile_surface; older drafts used the longer names.
+  profile_line: '⌒',
   profile_of_a_line: '⌒',
   profile_of_line: '⌒',
+  profile_surface: '⌓',
   profile_of_a_surface: '⌓',
   profile_of_surface: '⌓',
   angularity: '∠',

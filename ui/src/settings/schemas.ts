@@ -5,7 +5,8 @@ import { compileSchema } from './validate'
 /**
  * Settings schemas a manifest's `settings_schema` may point at, bundled at
  * build time and keyed by repo-relative path: "contracts/*.schema.json"
- * (shared contracts) and "ui/plugins/schemas/*.json" (UI-side stand-ins).
+ * (shared contracts) and "ui/plugins/schemas/*.json" (schemas a plugin ships
+ * itself, or UI-side stand-ins while a contract is being written).
  */
 const modules = {
   ...import.meta.glob('../../../contracts/*.schema.json', { eager: true, import: 'default' }),

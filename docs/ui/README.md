@@ -8,6 +8,7 @@ come from the real app and are regenerated with `npm run docs:screenshots` in
 
 | Page | Task | What it covers |
 |---|---|---|
+| [**Walkthrough**](WALKTHROUGH.md) | All | Start here: step by step through the app, how each part works and why |
 | [R1: app shell](R1-app-shell.md) | R1 | Chat layout, sidebar, attaching files, file checks, thinking state, shortcuts |
 | [R2: plugins](R2-plugins.md) | R2 | Plugins as JSON files, the error box, remembered on/off choices |
 | [R3: settings](R3-settings.md) | R3 | The settings form generated from a schema, key vs advanced, overrides |

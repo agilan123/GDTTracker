@@ -115,7 +115,7 @@ for (const scheme of ['light', 'dark'] as const) {
 
 test('R3 changed settings and an error', async ({ page }) => {
   await page.goto('/')
-  await settingRow(page, 'units').getByRole('radio', { name: 'mm' }).click()
+  await settingRow(page, 'datums.setup').getByRole('combobox').selectOption('identify')
   await settingRow(page, 'inspection.cmm').getByRole('switch').click()
   await settingRow(page, 'dimensions.decimal_places').getByRole('textbox').fill('9')
   await page.waitForTimeout(400)
@@ -123,10 +123,10 @@ test('R3 changed settings and an error', async ({ page }) => {
 })
 
 test('R3 advanced settings, full list', async ({ page }) => {
-  await page.setViewportSize({ width: 1360, height: 2300 })
+  await page.setViewportSize({ width: 1360, height: 5400 })
   await page.goto('/')
   await page.getByRole('switch', { name: 'Show advanced settings' }).click()
-  await settingRow(page, 'datums.part_mode.prefer').getByRole('radio', { name: 'holes' }).click()
+  await settingRow(page, 'datums.selection.prefer').getByRole('radio', { name: 'Holes' }).click()
   await page.getByText('Sent to the plugin').click()
   await page.waitForTimeout(400)
   await page.locator('.sidebar').screenshot({ path: `${IMG}r3-advanced.png`, animations: 'disabled' })
@@ -172,4 +172,17 @@ test('R4 narrow window', async ({ page }) => {
   await showSample(page)
   await page.locator('.result-card').scrollIntoViewIfNeeded()
   await shot(page, 'r4-narrow')
+})
+
+test('R3 on Carter’s schema: dropdowns, units and a conditional rule', async ({ page }) => {
+  await page.setViewportSize({ width: 1360, height: 5400 })
+  await page.goto('/')
+  await page.getByRole('switch', { name: 'Show advanced settings' }).click()
+  await settingRow(page, 'holes.clearance.value').getByRole('textbox').fill('0')
+  await settingRow(page, 'holes.clearance.material_condition').getByRole('radio', { name: 'RFS' }).click()
+  await page.waitForTimeout(400)
+  const card = page.locator('.set-card').filter({ has: page.locator('.set-card-title', { hasText: /^Holes$/ }) })
+  await card.screenshot({ path: `${IMG}r3-holes-rule.png`, animations: 'disabled' })
+  const manual = settingRow(page, 'datums.manual.A.characteristic').locator('xpath=..')
+  await manual.screenshot({ path: `${IMG}r3-manual-a.png`, animations: 'disabled' })
 })
