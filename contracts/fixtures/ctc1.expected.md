@@ -6,8 +6,11 @@ This file says what a correct engine result for NIST's test part CTC 1 must
 contain, and which differences from NIST's own GD&T are acceptable. It is
 written against the mm profile, `standards/profiles/asme-y14.5-2018_iso2768-m_mm.json`.
 
-**What the test checks:** which features get a callout, what kind of control
-it is, and which datums it references. **It doesn't check tolerance values.**
+**What the test checks:** that the drawing is complete and valid. Every face
+is accounted for, every feature of size has a size tolerance, and the datum
+frame is valid. It also checks which features get a callout, what kind of
+control it is, and which datums it references. It doesn't require the same
+callouts as NIST. **It doesn't check tolerance values.**
 Those come from the profile and the user, not from NIST, so NIST's flatness
 0.2 and our 0.05 are both correct.
 
@@ -47,7 +50,7 @@ numbers were read with the A1 loader and OpenCASCADE 7.8 (`cadquery-ocp
 | Slot, 85 wide | 42, 38 | Walls at x = -192.5 and x = -107.5, facing each other |
 | Slot, 50 wide | 89, 85 | Walls at y = 25 and y = -25, between x = 235 and x = 335 |
 | Front-right corner | 23, 24 | Plane at y = -225 (normal -Y) and the R50 round centred at (350, -175) |
-| Hexagonal boss | 106–111 | Six planes, 100 across flats, centred on (0, 0) |
+| Hexagonal boss | 106–111 | Six planes, 100 across flats (sides 57.74 long), centred on (0, 0) |
 
 ## NIST's GD&T (for reference)
 
@@ -83,23 +86,27 @@ CMM on, and datum setup automatic with `datums.selection.prefer = planes`.
 | # | Check |
 |---|---|
 | 1.1 | `part.units` is `mm` |
-| 1.2 | Datum **A** is the top face (face 98) |
-| 1.3 | Datums **B** and **C** are planes, perpendicular to A and to each other |
+| 1.2 | Datum **A** is the top face (face 98), as NIST chose. It is the largest, most important mating face. Features stand above it, so it isn't an outer face, but the only outer face facing up is small (`RULES.md` section 3.3) |
+| 1.3 | Datums **B** and **C** are outer planes, at right angles to A and to each other: one is an end face (x = ±400, face 5 or 25), the other a side face (y = ±225, faces 7 + 23 or 27 + 47), in either role |
 | 1.4 | A warning says the datums were chosen without an assembly |
 | 1.5 | A flatness callout on A, with no datum references |
 | 1.6 | A perpendicularity callout on B to A, and on C to A and B |
 | 1.7 | Every hole that is a full 360° and not a datum gets a size and a position to A, B, C at MMC: holes are treated as clearance holes, because none are marked as tapped |
 | 1.8 | Holes of the same size and direction are grouped: the four Ø35 holes in one callout (`4×`), and the four Ø25 holes in another |
 | 1.9 | A warning says no holes were marked as tapped, so all are treated as clearance holes |
-| 1.10 | A general profile note: profile of a surface, all over, to A, B, C |
+| 1.10 | A general profile note: profile of a surface, all over, to A, B, C, covering every face without its own callout |
 | 1.11 | No concentricity or symmetry anywhere |
 | 1.12 | Running twice gives byte-identical JSON |
+| 1.13 | **Every face is accounted for.** Each of the 117 faces is listed in at least one callout's features, or in the features the general profile note covers. The result must list both (see `contracts/CHANGES.md`) |
+| 1.14 | **Every feature of size has a size tolerance:** ± (its own or from ISO 2768-m), a fit class, or basic dimensions plus a profile callout. This covers every full hole, and the hex boss |
+| 1.15 | The hex boss: its side length as a basic dimension with a count (`6X 57.74`), plus a profile of a surface callout marked `TYP` |
+| 1.16 | The datum frame is valid: A, B and C stop all six ways the part can move |
 
 ## Run 2: NIST's datums
 
 Settings: the mm profile with one override: `{ "datums": { "selection": { "prefer": "holes" } } }`.
 
-**Required:** everything in run 1 except 1.3, 1.6 and 1.8, plus:
+**Required:** everything in run 1 except 1.3, 1.6 and 1.8 (1.13 to 1.16 still apply), plus:
 
 | # | Check |
 |---|---|
@@ -133,8 +140,8 @@ are skipped.
 | Sizes use ISO 2768-m (e.g. Ø35 ±0.3) instead of NIST's individual ± | The profile's general size tolerances |
 | B and C as planes in run 1 | `prefer = planes` is the profile default; run 2 checks NIST's choice |
 | Callouts NIST doesn't have: position on holes, perpendicularity or position on B and C, slot modifier MMC | Our rules control every feature of size, which a complete drawing should |
-| No individual callouts on the right end face, the front-right corner or the hex boss | The general profile note covers them, at the same or a tighter value, to A, B and C |
-| The hex boss profile references A, B, C instead of A only | The general note references all three |
+| Fewer feature control frames than NIST: no individual callouts on the right end face or the front-right corner | The general profile note covers them. 1.13 checks that every face is covered somehow |
+| The hex boss profile references A, B, C instead of A only | Our polygon rule references all three |
 
 ## Not tested
 

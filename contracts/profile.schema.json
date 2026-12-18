@@ -182,6 +182,14 @@
               "maximum": 10,
               "default": 0.3
             },
+            "outer_min_area_ratio": {
+              "title": "Inner face allowed below",
+              "description": "Planes on the part's outer boundary are preferred as datums. An inner plane can win only if every outer candidate facing the same way is smaller than this fraction of the largest candidate facing that way.",
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "default": 0.1
+            },
             "weight_exposure": { "$ref": "#/$defs/weight", "title": "Weight: exposure" },
             "weight_spread": { "$ref": "#/$defs/weight", "title": "Weight: size and spread" },
             "weight_partners": { "$ref": "#/$defs/weight", "title": "Weight: faces at right angles" }
@@ -305,6 +313,7 @@
             },
             "journal_runout": { "$ref": "#/$defs/tolerance", "title": "Journals: total runout" },
             "mating_plane_profile": { "$ref": "#/$defs/tolerance", "title": "Mating planes: profile" },
+            "polygon_profile": { "$ref": "#/$defs/tolerance", "title": "Polygons (e.g. hexagons): profile, TYP" },
             "opposite_face_parallelism": { "$ref": "#/$defs/tolerance", "title": "Opposite faces: parallelism" }
           }
         },
@@ -454,6 +463,7 @@
             "slot_position": { "title": "Slot position", "type": "boolean", "default": true },
             "journal_runout": { "title": "Journal runout", "type": "boolean", "default": true },
             "mating_plane_profile": { "title": "Mating plane profile", "type": "boolean", "default": true },
+            "polygon_profile": { "title": "Polygon profile", "type": "boolean", "default": true },
             "opposite_face_parallelism": { "title": "Opposite face parallelism", "type": "boolean", "default": true },
             "general_profile_note": { "title": "General profile note", "type": "boolean", "default": true }
           }

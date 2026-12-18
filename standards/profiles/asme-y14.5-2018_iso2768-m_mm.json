@@ -26,6 +26,7 @@
       "prefer": "planes",
       "allow_common_axis": true,
       "cylinder_min_length_ratio": 0.3,
+      "outer_min_area_ratio": 0.1,
       "weight_exposure": 0.5,
       "weight_spread": 0.3,
       "weight_partners": 0.2
@@ -58,6 +59,7 @@
       },
       "journal_runout": 0.05,
       "mating_plane_profile": 0.12,
+      "polygon_profile": 0.12,
       "opposite_face_parallelism": 0.08
     },
     "tables": {
@@ -146,6 +148,7 @@
       "slot_position": true,
       "journal_runout": true,
       "mating_plane_profile": true,
+      "polygon_profile": true,
       "opposite_face_parallelism": true,
       "general_profile_note": true
     },

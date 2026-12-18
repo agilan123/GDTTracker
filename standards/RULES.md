@@ -150,6 +150,42 @@ Datum targets (points or small areas, used on castings) are a known gap.
 The result carries a warning that the datums were chosen without assembly
 context.
 
+### 3.3 Requirements for any datum reference frame
+
+These apply in every mode and setup, and the engine checks them before it
+writes any callout.
+
+1. **The frame must be valid.** Together, A, B and C must stop all six ways the
+   part can move (three slides, three rotations). For three planes, that means
+   their normals must not all be parallel to one plane: three side walls of a
+   hexagonal prism are pairwise non-parallel, but they leave the part free to
+   slide along the prism's axis. For holes: B's axis must be perpendicular
+   to a planar A, and C must stop rotation about B (a second hole off B's
+   axis, or a plane that doesn't contain B's axis direction). If no valid frame can be built, the engine says so and
+   writes no datum-referenced callouts; it never outputs an invalid frame.
+2. **Planar A, B and C are at right angles to each other** when the part allows
+   it. Otherwise they must still be a non-parallel set that meets 1.
+3. **Prefer faces on the part's outer boundary, as a loose guideline.** A plane
+   is *outer* when all of the part lies on one side of it: it sits on the part's
+   bounding box. The guideline is applied **one direction at a time**: among
+   planes facing the same way, an outer plane beats an inner one, unless every
+   outer plane facing that way is small, under
+   `datums.selection.outer_min_area_ratio` [advanced] of the largest plane
+   facing that way. It never makes an outer face in another direction beat the
+   largest, most important mating face.
+
+   Example, NIST CTC 1: the large top face is A, as NIST chose, though a hex
+   boss and other features stand above it. The only outer face facing up is
+   the top of the tallest feature, 3% of the top face's area. The four feet on
+   the bottom are outer, but face the other way, so they don't compete.
+
+   The engine can't judge whether a face is "illogical" (for example a
+   cosmetic face). The user corrects that with the "identify" datum setup or
+   in chat.
+
+In assembly mode, the functional datums from section 4.4 stand, as long as they
+meet requirement 1. Requirements 2 and 3 only break ties there.
+
 ---
 
 ## 4. Assembly mode: datums and callouts from function
@@ -353,7 +389,9 @@ sliding fit and a little looser.
 
 ## 6. Callouts by feature role
 
-Every feature of size gets its **size** (nominal ± tolerance) **plus** a
+Every feature of size gets a **size tolerance of some kind**: nominal ±
+tolerance, a fit class, or basic dimensions plus a profile callout (as for
+polygons below). It also gets a
 geometric control locating or orienting it to the datums. A size alone never
 says where a feature is. Under Rule #1 (envelope), size limits also control
 form, so form callouts are added only when function needs more.
@@ -411,6 +449,7 @@ gets its own shop value (section 5).
 | **Slot or tab** | Width + `|⌖| t Ⓜ|A|B|C|` on its centre plane | MMC | `dimensions.features.slot` |
 | **Mating plane, not a datum** (stop, shoulder) | Profile of a surface `|⌓| t |A|B|C|` | none | `dimensions.features.mating_plane_profile` |
 | **Face opposite A** (thickness) | Size only, plus `|∥| t |A|` if it mates | none | `dimensions.features.opposite_face_parallelism` |
+| **Regular polygon boss or pocket** (e.g. a hexagon) | Basic side length with a count, e.g. `6X 57.74` in a box, plus profile of a surface `|⌓| t |A|B|C|` marked `TYP` | none | `dimensions.features.polygon_profile` |
 | **Non-mating features** | Nothing individual. Covered by the general note: `UNLESS OTHERWISE SPECIFIED: ⌓ t ALL OVER |A|B|C|`. | | `general.profile_tolerance` [key] |
 
 Each of these settings holds a tolerance value and, where the table shows a
@@ -453,3 +492,6 @@ by accident:
 | v0.1 values | As in section 5.2, for both profiles. Decided in C3. |
 | Tapped hole marking | Must give the thread size. Decided in C3. |
 | CTC 1 answer key | Tested twice: profile defaults (B and C planes), and `prefer = holes` with NIST's B and C. Values are never compared with NIST's. Features NIST controls individually may be covered by the general profile note. Decided in C4. |
+| Datum reference frame | Always valid. Planar A, B, C at right angles when possible, otherwise non-parallel. Outer faces (on the bounding box) are a loose preference, applied one direction at a time; the largest, most important mating face can still be A (section 3.3). Decided in C4. |
+| Every face accounted for | Each face is covered by its own callout or by the general profile note, and the result says which. Decided in C4. |
+| Features of size | Every one gets a size tolerance of some kind. A regular polygon such as a hexagon gets basic side lengths (`6X`) and a profile callout marked TYP. Decided in C4. |

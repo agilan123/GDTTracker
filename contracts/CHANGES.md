@@ -16,6 +16,22 @@ gives them (A2's feature ids don't exist yet).
 - The answer key expects warnings when datums are chosen without an assembly
   and when no holes are marked as tapped.
 
+**Proposal for `result.schema.json` (Agilan), all optional:** check 1.13 needs
+the result to say which faces each callout and the general note cover, and 1.15
+needs basic dimensions and TYP:
+
+| Field | Meaning |
+|---|---|
+| `notes[]` may be an object: `{ "text": "…", "rule": "general_profile_note", "features": ["F012", …] }` | The features the note covers. Together with `callouts[].features`, every face must appear at least once |
+| `callouts[].size.basic: true` | The size is a basic dimension (drawn in a box), e.g. `6X 57.74` |
+| `callouts[].typical: true` | The callout applies to every like feature, drawn with `TYP` |
+
+**Schema, two optional additions (Carter):** `datums.selection.outer_min_area_ratio`
+(default 0.1) for the outer-face preference in `RULES.md` section 3.3, and
+`dimensions.features.polygon_profile` with its switch
+`general.rules.polygon_profile`, for hexagons and other regular polygons. Both
+profiles set them: polygon profile .005 inch and 0.12 mm.
+
 ## Profiles v0.1 and three schema fixes (Carter, C3): needs a look from Agilan and Rahul
 
 Two profiles added in `standards/profiles/`, replacing the README's single
