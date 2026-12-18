@@ -1,7 +1,7 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { Field } from '../settings/fields'
-import { buildFields, visibleAt } from '../settings/fields'
+import { buildFields, displayUnit, pruneOverrides, visibleAt } from '../settings/fields'
 import type { Schema } from '../settings/fields'
 import { validateValues } from '../settings/validate'
 import type { Json, JsonObject } from '../settings/values'
@@ -21,8 +21,13 @@ interface Props {
  * A settings form generated from a JSON Schema. Key settings show by default,
  * everything in advanced mode. It reports only changed values as overrides.
  */
-export function SettingsPanel({ pluginName, schema, overrides, onChange, showAdvanced }: Props) {
+export function SettingsPanel({ pluginName, schema, overrides: saved, onChange, showAdvanced }: Props) {
   const fields = useMemo(() => buildFields(schema), [schema])
+  // Drop saved values the schema no longer has (e.g. old names after a schema change).
+  const overrides = useMemo(() => pruneOverrides(saved, fields) as JsonObject, [saved, fields])
+  useEffect(() => {
+    if (overrides !== saved) onChange(overrides)
+  }, [overrides, saved, onChange])
   const defaults = useMemo(() => defaultsOf(schema), [schema])
   const values = useMemo(() => mergePatch(defaults, overrides) as JsonObject, [defaults, overrides])
   const errors = useMemo(() => validateValues(schema, values), [schema, values])
@@ -34,7 +39,8 @@ export function SettingsPanel({ pluginName, schema, overrides, onChange, showAdv
   // Leaves at the top level go in a "General" card; each group gets its own card.
   const top = fields.filter((f) => f.kind !== 'group' && visibleAt(f, showAdvanced))
   const groups = fields.filter((f) => f.kind === 'group' && visibleAt(f, showAdvanced))
-  const ctx = { values, defaults, errors, changed, showAdvanced, set, reset }
+  const units = values.units
+  const ctx = { values, defaults, errors, changed, showAdvanced, set, reset, units }
 
   return (
     <div className="settings" aria-label={`${pluginName} settings`}>
@@ -79,6 +85,8 @@ interface Ctx {
   showAdvanced: boolean
   set: (path: string[], v: Json | undefined) => void
   reset: (path: string[]) => void
+  /** The profile's `units` value, for "in/mm" units. */
+  units: Json | undefined
 }
 
 function Card({ title, children }: { title: string; children: ReactNode }) {
@@ -116,7 +124,7 @@ function GroupBody({ field, ...ctx }: { field: Field } & Ctx) {
   )
 }
 
-function Row({ field, values, defaults, errors, changed, set, reset }: { field: Field } & Ctx) {
+function Row({ field, values, defaults, errors, changed, set, reset, units }: { field: Field } & Ctx) {
   const id = `set-${field.path.join('-')}`
   const key = field.path.join('.')
   const value = getAt(values, field.path)
@@ -138,7 +146,14 @@ function Row({ field, values, defaults, errors, changed, set, reset }: { field: 
           )}
           {field.title}
         </label>
-        <Control id={id} field={field} value={value} fallback={getAt(defaults, field.path)} onSet={(v) => set(field.path, v)} />
+        <Control
+          id={id}
+          field={field}
+          value={value}
+          fallback={getAt(defaults, field.path)}
+          unit={field.kind === 'number' ? displayUnit(field.unit, units) : undefined}
+          onSet={(v) => set(field.path, v)}
+        />
       </div>
       {error && <div className="set-error" role="alert">{error}</div>}
     </div>
@@ -150,19 +165,22 @@ function Control({
   field,
   value,
   fallback,
+  unit,
   onSet,
 }: {
   id: string
   field: Field
   value: Json | undefined
   fallback: Json | undefined
+  unit?: string
   onSet: (v: Json | undefined) => void
 }) {
   switch (field.kind) {
     case 'boolean':
       return <Toggle checked={value === true} onChange={onSet} label={field.title} id={id} />
     case 'enum': {
-      const short = field.options.length <= 3 && field.options.every((o) => o.label.length <= 12)
+      // Buttons only when they fit beside the label: up to 3 options, 18 characters in all.
+      const short = field.options.length <= 3 && field.options.reduce((n, o) => n + o.label.length, 0) <= 18
       if (short) {
         return (
           <div className="segmented" role="radiogroup" aria-label={field.title} id={id}>
@@ -185,9 +203,11 @@ function Control({
         <select
           id={id}
           className="set-select"
-          value={String(value ?? '')}
+          value={value === undefined || value === null ? '' : String(value)}
           onChange={(e) => onSet(field.options.find((o) => String(o.value) === e.target.value)?.value)}
         >
+          {/* With no default, "Not set" is a real choice; otherwise the first option would look chosen. */}
+          {fallback === undefined && <option value="">Not set</option>}
           {field.options.map((o) => (
             <option key={String(o.value)} value={String(o.value)}>{o.label}</option>
           ))}
@@ -195,7 +215,16 @@ function Control({
       )
     }
     case 'number':
-      return <NumberInput id={id} field={field} value={typeof value === 'number' ? value : undefined} onSet={onSet} />
+      return (
+        <NumberInput
+          id={id}
+          field={field}
+          unit={unit}
+          value={typeof value === 'number' ? value : undefined}
+          optional={fallback === undefined}
+          onSet={onSet}
+        />
+      )
     case 'string':
       return (
         <input
@@ -216,16 +245,23 @@ function Control({
   }
 }
 
-/** Keeps what the user types until it's a number, so "0." or "" don't jump around. */
+/**
+ * Keeps what the user types until it's a number, so "0." or "" don't jump
+ * around. An `optional` setting (no default) can be emptied to mean "not set".
+ */
 function NumberInput({
   id,
   field,
+  unit,
   value,
+  optional,
   onSet,
 }: {
   id: string
   field: Extract<Field, { kind: 'number' }>
+  unit?: string
   value: number | undefined
+  optional: boolean
   onSet: (v: Json | undefined) => void
 }) {
   const [draft, setDraft] = useState<string | null>(null)
@@ -239,11 +275,15 @@ function NumberInput({
         type="text"
         inputMode={field.integer ? 'numeric' : 'decimal'}
         value={shown}
+        placeholder={optional ? '—' : undefined}
         aria-invalid={bad || undefined}
         onChange={(e) => {
           const text = e.target.value
           const n = Number(text)
-          if (text.trim() !== '' && Number.isFinite(n)) {
+          if (optional && text.trim() === '') {
+            setDraft(null)
+            onSet(undefined)
+          } else if (text.trim() !== '' && Number.isFinite(n)) {
             setDraft(null)
             onSet(n)
           } else {
@@ -252,23 +292,30 @@ function NumberInput({
         }}
         onBlur={() => setDraft(null)}
       />
-      {field.unit && <span className="set-unit">{field.unit}</span>}
+      {unit && <span className="set-unit">{unit}</span>}
     </span>
   )
 }
 
 function JsonInput({ id, value, onSet }: { id: string; value: Json | undefined; onSet: (v: Json | undefined) => void }) {
   const [draft, setDraft] = useState<string | null>(null)
-  const shown = draft ?? JSON.stringify(value ?? null, null, 2)
+  // Not set shows as an empty box, not "null".
+  const shown = draft ?? (value === undefined || value === null ? '' : JSON.stringify(value, null, 2))
   return (
     <textarea
       id={id}
       className="set-json"
       spellCheck={false}
       value={shown}
+      placeholder="Not set"
       onChange={(e) => setDraft(e.target.value)}
       onBlur={() => {
         if (draft === null) return
+        if (draft.trim() === '') {
+          onSet(undefined)
+          setDraft(null)
+          return
+        }
         try {
           onSet(JSON.parse(draft) as Json)
           setDraft(null)

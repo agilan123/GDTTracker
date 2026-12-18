@@ -138,3 +138,54 @@ export function visibleAt(f: Field, showAdvanced: boolean): boolean {
   if (f.kind === 'group') return f.children.some((c) => visibleAt(c, showAdvanced))
   return showAdvanced || f.level === 'key'
 }
+
+/**
+ * The unit to show after a number. `"in/mm"` (Carter's schema) means "the
+ * unit the profile is in", so it shows "in" or "mm" from the `units` value.
+ */
+export function displayUnit(unit: string | undefined, units: unknown): string | undefined {
+  if (unit !== 'in/mm') return unit
+  return units === 'mm' ? 'mm' : 'in'
+}
+
+/** Dotted paths of every leaf setting, and of JSON fields (whose contents are free-form). */
+function settingPaths(fields: Field[]): { leaves: Set<string>; json: string[] } {
+  const leaves = new Set<string>()
+  const json: string[] = []
+  const walk = (fs: Field[]) =>
+    fs.forEach((f) => {
+      if (f.kind === 'group') walk(f.children)
+      else {
+        leaves.add(f.path.join('.'))
+        if (f.kind === 'json') json.push(f.path.join('.'))
+      }
+    })
+  walk(fields)
+  return { leaves, json }
+}
+
+/**
+ * Saved overrides without the values the schema no longer has, e.g. settings
+ * saved under old names before a schema change. Returns the same object when
+ * nothing was dropped.
+ */
+export function pruneOverrides(overrides: Record<string, unknown>, fields: Field[]): Record<string, unknown> {
+  const { leaves, json } = settingPaths(fields)
+  const keep = (path: string) => leaves.has(path) || json.some((j) => path.startsWith(`${j}.`))
+  let dropped = false
+  const walk = (o: Record<string, unknown>, prefix: string): Record<string, unknown> => {
+    const out: Record<string, unknown> = {}
+    for (const [k, v] of Object.entries(o)) {
+      const path = prefix ? `${prefix}.${k}` : k
+      if (keep(path)) out[k] = v
+      else if (v !== null && typeof v === 'object' && !Array.isArray(v)) {
+        const inner = walk(v as Record<string, unknown>, path)
+        if (Object.keys(inner).length) out[k] = inner
+        else dropped = true
+      } else dropped = true
+    }
+    return out
+  }
+  const result = walk(overrides, '')
+  return dropped ? result : overrides
+}

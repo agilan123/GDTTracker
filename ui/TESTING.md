@@ -95,37 +95,52 @@ Every browser test also fails if the page logs an error to the console.
 
 ### R3: settings form (`e2e/r3-settings.spec.ts`)
 
+Runs against Carter's `contracts/profile.schema.json`.
+
 | Test | Checks |
 |---|---|
-| Key settings | Key settings show (units, CMM, decimal places); advanced ones and the Title block card don't |
-| Advanced mode | The switch shows every setting and is remembered after a reload |
-| Controls | Switch, segmented control, number box with unit (`in`) and text box show the schema defaults |
+| Key settings | Exactly 11 rows show (CMM, datum setup, default hole tolerance, …); advanced ones and the "General size tolerances" card don't |
+| Advanced mode | The switch shows all 85 settings and is remembered after a reload |
+| Controls | Switch, dropdown (datum setup), number box with its unit (`in`), empty text box for a setting with no default |
 | Change | Changing two settings shows "2 changed" and a reset dot, and saves only those two values |
 | Reload | Changed settings survive a reload |
 | Reset | The dot resets one setting; Reset clears all and saved overrides become `{}` |
 | Back to default | Changing a value and changing it back counts as no change |
 | Errors | `9` decimal places shows "Must be at most 4"; datum `face 3` shows "Not in the expected format"; fixing it clears the error |
-| Half-typed number | An empty number box is flagged and not saved; a valid number is saved |
+| Half-typed number | Emptying a number that has a default is flagged and not saved; a valid number is saved |
+| Optional number | A number with no default shows "—", and emptying it again means "not set", not an error |
 | Sent to the plugin | The JSON preview holds exactly the changed values |
 | Reply | The placeholder reply says "1 setting changed from the defaults." |
 | Plugin off | Its settings disappear but are kept for when it's switched back on |
+| Long options | "Callout on A → Control" (Flatness / Straightness / Cylindricity) is a dropdown that doesn't overlap its label; MMC / LMC / RFS stay buttons |
+| Not set | A dropdown with no default ("ISO 2768 class") shows "Not set", and choosing it again is no change |
+| JSON boxes | An empty JSON setting is blank with a "Not set" placeholder, not `null` |
+| Units | No row shows "in/mm"; lengths show `in`, angles `°` |
+| Zero tolerance | 0 on clearance holes is fine at MMC; at RFS it says "Must be more than 0", with no "must match" text anywhere |
+| Wrong modifier | MMC on a flatness callout says "Must be RFS here" |
+| Old saved names | Overrides saved under the stand-in's names (`units`, `rules.…`) are dropped on load; valid ones are kept |
 
 ### R3: schema to form (`src/settings/settings.test.ts`, unit)
 
 | Test | Checks |
 |---|---|
-| Identity fields | `schema`, `id`, `label` (const or readOnly) aren't shown |
-| Types | Enum, boolean, number, string and nested string fields map to the right controls and levels |
+| Identity fields | `schema`, `id`, `label`, `standard`, `units`, `size_principle` (const or readOnly) aren't shown |
+| Counts | 11 key and 74 advanced settings, as Carter's C2 report says |
+| Types | Boolean, enum, number, string and JSON fields map to the right controls and levels |
 | `$ref` | References resolve, and `title`/`default` next to a `$ref` win |
 | Inheritance | Settings inherit `x-level` from their group; with none anywhere they're advanced |
 | Visibility | Advanced-only groups are hidden in key mode |
 | Fallback | Arrays become a JSON box |
 | Labels | `decimal_places` becomes "Decimal places" when there's no title |
+| Units | `"in/mm"` shows `in` or `mm` from the profile's `units`; other units pass through |
+| Old saved names | Dropped; JSON settings' free-form contents kept; nothing dropped → same object |
 | Defaults | Nested defaults are collected and validate against the schema |
 | Overrides | Only changed values, nested; back to default means no override; forced datums from `null` and back |
 | Merge patch | Defaults + overrides round-trip; `null` removes a key (RFC 7386) |
 | Validation | Range, whole-number, exclusive-minimum and pattern errors in plain words, keyed by path |
-| Schema lookup | The GD&T manifest finds its schema; a missing one is an error message; no `settings_schema` means no settings |
+| Conditional rules | Zero allowed at MMC, refused at RFS; MMC on flatness → "Must be RFS here"; no "else"/"then" messages leak |
+| Options | A value outside a list says "Not one of the allowed values", not "Must be <first option>" |
+| Schema lookup | GD&T uses `contracts/profile.schema.json`; a missing schema is an error message; no `settings_schema` means no settings |
 
 ### R4: callout table (`e2e/r4-callouts.spec.ts`)
 
@@ -165,6 +180,7 @@ Every browser test also fails if the page logs an error to the console.
 | Error | A bad result renders a readable alert, not a crash |
 | Empty | No callouts → "No callouts." and no Expand all |
 | Registry | GD&T gets the callout table; only `part-viewer-3d` (R6) is still missing; an unknown renderer or plugin shows the raw JSON |
+| Carter's names | `profile_surface` → ⌓ and `profile_line` → ⌒, as in `contracts/profile.schema.json` |
 
 ## Writing a new test
 
