@@ -3,6 +3,70 @@
 Newest first. Adding an optional field: note it here. Renaming or removing a
 field: propose it here and get all three owners to agree before merging.
 
+## Fixture: CTC 1 answer key (Carter, C4), for Agilan
+
+New: `contracts/fixtures/ctc1.expected.md`, the test A6 checks against. No
+contract changes. It names features by the face numbers `gdt_engine.load.faces()`
+gives them (A2's feature ids don't exist yet).
+
+**Agilan:**
+- Run 2 needs a tie-break that picks the **front** Ø35 pair, with **B on the
+  left**. When several hole pairs qualify, `datums.selection.prefer = holes`
+  needs one.
+- The answer key expects warnings when datums are chosen without an assembly
+  and when no holes are marked as tapped.
+
+**Proposal for `result.schema.json` (Agilan), all optional:** check 1.13 needs
+the result to say which faces each callout and the general note cover, and 1.15
+needs basic dimensions and TYP:
+
+| Field | Meaning |
+|---|---|
+| `notes[]` may be an object: `{ "text": "…", "rule": "general_profile_note", "features": ["F012", …] }` | The features the note covers. Together with `callouts[].features`, every face must appear at least once |
+| `callouts[].size.basic: true` | The size is a basic dimension (drawn in a box), e.g. `6X 57.74` |
+| `callouts[].typical: true` | The callout applies to every like feature, drawn with `TYP` |
+
+**Schema, two optional additions (Carter):** `datums.selection.outer_min_area_ratio`
+(default 0.1) for the outer-face preference in `RULES.md` section 3.3, and
+`dimensions.features.polygon_profile` with its switch
+`general.rules.polygon_profile`, for hexagons and other regular polygons. Both
+profiles set them: polygon profile .005 inch and 0.12 mm.
+
+## Profiles v0.1 and three schema fixes (Carter, C3): needs a look from Agilan and Rahul
+
+Two profiles added in `standards/profiles/`, replacing the README's single
+`asme-y14.5-2018_iso2768-mK.json`:
+
+- `asme-y14.5-2018_us-titleblock-inch.json`
+- `asme-y14.5-2018_iso2768-m_mm.json`
+
+Both validate against `contracts/profile.schema.json`. Values and reasons:
+`standards/RULES.md` section 5.2.
+
+Fixes to `profile.schema.json` from Rahul's review of #8:
+
+| Change | Breaking? |
+|---|---|
+| `general.rules.opposite_face_parallel` renamed `opposite_face_parallelism`, to match `dimensions.features.opposite_face_parallelism` | Yes, but nothing uses it yet |
+| `profile_surface` renamed `profile_of_a_surface` in `datums.manual.*.characteristic` | Yes, but nothing uses it yet |
+| `holes.tapped.selected.<id>.thread` is now required: a tapped-hole callout can't be written without it | Yes, but nothing uses it yet |
+
+**Proposal, characteristic names for everyone:** use these in the profile, in
+the engine's `callouts[].frames[].characteristic` and in the UI: `straightness`,
+`flatness`, `circularity`, `cylindricity`, `profile_of_a_line`,
+`profile_of_a_surface`, `angularity`, `perpendicularity`, `parallelism`,
+`position`, `circular_runout`, `total_runout`. Never `concentricity` or
+`symmetry` (removed in ASME Y14.5-2018). **Agilan:** please use these in
+`result.schema.json`. **Rahul:** the R4 table accepts them already; the extra
+spellings and the two removed symbols can go.
+
+**For whoever writes profiles:** write `"material_condition"` next to any zero
+tolerance. Validators don't fill in the default MMC before checking.
+
+**Agilan:** the engine's `GET /v1/profiles` should list `standards/profiles/`.
+`holes.orientation.value` is blank in both profiles because orientation is off;
+if a user turns it on without a value, report an error.
+
 ## profile.schema.json v0.1 (Carter, C2): new file, needs a look from Agilan and Rahul
 
 Created from `standards/RULES.md`. Settings are grouped the way the form shows
