@@ -1,0 +1,113 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/agilan123/GDTTracker/contracts/plugin.schema.json",
+  "$comment": "OWNER: Rahul (ui/). What a plugin declares to the UI host. Shared contract: after v0.1, adding an optional field is fine; renaming or removing one needs Agilan, Carter and Rahul to agree (contracts/CHANGES.md). The `tool` block is read by the chat model and its input goes to Agilan's engine; `settings_schema` points at Carter's profile schema.",
+  "title": "GDTTracker plugin manifest",
+  "description": "One file per plugin in ui/plugins/*.json. The host loads every manifest that validates against this schema and knows nothing else about the plugin.",
+  "type": "object",
+  "required": ["schema", "id", "name", "description", "accepts", "run"],
+  "additionalProperties": false,
+  "properties": {
+    "$comment": {
+      "type": "string",
+      "description": "Free-text note, e.g. who owns the manifest. Ignored by the host."
+    },
+    "schema": {
+      "const": "plugin/0.1",
+      "description": "Contract version this manifest is written against."
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,31}$",
+      "description": "Stable machine name, unique across plugins. Lower case letters, digits and dashes."
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 32,
+      "description": "Display name in the sidebar."
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120,
+      "description": "One line shown under the name."
+    },
+    "accepts": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^\\.[a-z0-9]+$" },
+      "description": "File extensions the plugin takes, lower case with the dot, e.g. \".step\"."
+    },
+    "signature": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Text a valid file starts with (after a byte-order mark and whitespace). The host rejects files that don't match before uploading. Optional."
+    },
+    "maxBytes": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Largest file the plugin accepts, in bytes. The host default (50 MB) applies when omitted."
+    },
+    "suggestions": {
+      "type": "array",
+      "maxItems": 6,
+      "items": { "type": "string", "minLength": 1, "maxLength": 80 },
+      "description": "Example prompts shown on the first screen while the plugin is enabled."
+    },
+    "settings_schema": {
+      "type": "string",
+      "description": "Repo-relative path of the JSON Schema the settings form is generated from (R3), e.g. \"contracts/profile.schema.json\" (Carter)."
+    },
+    "profiles_endpoint": {
+      "$ref": "#/$defs/endpoint",
+      "description": "Where the host lists the plugin's profiles (standards) for the settings form."
+    },
+    "run": {
+      "$ref": "#/$defs/endpoint",
+      "description": "Where the host sends a file and settings to run the plugin."
+    },
+    "renderers": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+      "description": "Names of host renderers that can display this plugin's results, e.g. \"callout-table\" (R4)."
+    },
+    "tool": {
+      "type": "object",
+      "required": ["name", "description", "input_schema"],
+      "additionalProperties": false,
+      "description": "Tool definition handed to the chat model (R5). The model may call it; it never writes result values itself.",
+      "properties": {
+        "name": { "type": "string", "pattern": "^[a-zA-Z0-9_-]{1,64}$" },
+        "description": { "type": "string", "minLength": 1 },
+        "input_schema": {
+          "type": "object",
+          "required": ["type"],
+          "properties": { "type": { "const": "object" } }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "endpoint": {
+      "type": "object",
+      "required": ["method", "url"],
+      "additionalProperties": false,
+      "properties": {
+        "method": { "enum": ["GET", "POST"] },
+        "url": { "type": "string", "pattern": "^https?://" },
+        "body": {
+          "enum": ["none", "json", "multipart"],
+          "description": "How the request body is sent. Default: none for GET, json for POST."
+        },
+        "fields": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Body field names, for documentation and for the host to fill in."
+        }
+      }
+    }
+  }
+}

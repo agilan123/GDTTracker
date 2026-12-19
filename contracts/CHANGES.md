@@ -84,7 +84,6 @@ contract yet. C2 writes the agreed parts into `profile.schema.json`.
 **Agilan:** engine input, the new rules, the result fields. **Rahul:** the second
 upload, the CMM checkbox, showing roles, and correcting detection through chat.
 
-
 ## plugin.schema.json v0.1 (Rahul, R2): new file, needs a look from Agilan and Carter
 
 Created from the README's draft manifest, with these differences:

@@ -19,6 +19,9 @@ export const Paperclip = (p: P) => (
 export const ArrowUp = (p: P) => (
   <svg {...base} strokeWidth={2.2} {...p}><path d="M12 19V5M5.5 11.5L12 5l6.5 6.5" /></svg>
 )
+export const Warning = (p: P) => (
+  <svg {...base} {...p}><path d="M12 3.5l9.5 16.5h-19z" /><path d="M12 10v4.5M12 17.5v.01" /></svg>
+)
 export const Stop = (p: P) => (
   <svg {...base} {...p}><rect x="5" y="5" width="14" height="14" rx="2.5" fill="currentColor" stroke="none" /></svg>
 )
